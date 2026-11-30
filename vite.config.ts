@@ -39,6 +39,10 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Bind to all interfaces so the live-preview proxy can reach the server.
+      host: true,
+      // Only accept the specific Arena preview proxy host (no wildcard / no allow-all).
+      allowedHosts: ['3000-i826bltavrupb78c0m1v1.e2b.app'],
     },
   };
 });

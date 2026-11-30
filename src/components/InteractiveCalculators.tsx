@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
+import { Calculator, Sigma, TrendingUp } from "lucide-react";
 import {
   calculateAnnuity,
   calculateCompoundInterest,
@@ -10,40 +11,41 @@ import {
   formatRupiah,
   permutation,
   permutationWithRepeats,
-} from '../utils/mathEngine';
+} from "../utils/mathEngine";
+import { cn } from "../lib/design";
 
 const FINANCE_PRESETS = [
   {
-    id: 'budi-3th',
-    label: 'Kasus Budi (Rp10 Jt · 10% · 3 Thn)',
+    id: "budi-3th",
+    label: "Kasus Budi (Rp10 Jt · 10% · 3 Thn)",
     principal: 10_000_000,
     rate: 10,
     periods: 3,
-    unit: 'tahun',
+    unit: "tahun",
   },
   {
-    id: 'budi-5th',
-    label: 'Pinjaman Bank 5 Thn (Rp60 Jt · 1% · 60 Bln)',
+    id: "budi-5th",
+    label: "Pinjaman Bank 5 Thn (Rp60 Jt · 1% · 60 Bln)",
     principal: 60_000_000,
     rate: 1,
     periods: 60,
-    unit: 'bulan',
+    unit: "bulan",
   },
   {
-    id: 'annisa-6bln',
-    label: 'LKPD Annisa (Rp3 Jt · 1,5% · 6 Bln)',
+    id: "annisa-6bln",
+    label: "LKPD Annisa (Rp3 Jt · 1,5% · 6 Bln)",
     principal: 3_000_000,
     rate: 1.5,
     periods: 6,
-    unit: 'bulan',
+    unit: "bulan",
   },
   {
-    id: 'lk9-4th',
-    label: 'LKS No.9 (Rp40 Jt · 8% · 4 Thn)',
+    id: "lk9-4th",
+    label: "LKS No.9 (Rp40 Jt · 8% · 4 Thn)",
     principal: 40_000_000,
     rate: 8,
     periods: 4,
-    unit: 'tahun',
+    unit: "tahun",
   },
 ];
 
@@ -52,13 +54,13 @@ export function InteractiveCalculators() {
   const [principal, setPrincipal] = useState<number>(10_000_000);
   const [rate, setRate] = useState<number>(10);
   const [periods, setPeriods] = useState<number>(3);
-  const [unitLabel, setUnitLabel] = useState<string>('tahun');
+  const [unitLabel, setUnitLabel] = useState<string>("tahun");
   const [showAllSchedule, setShowAllSchedule] = useState<boolean>(false);
 
   // Combinatorics state
   const [nVal, setNVal] = useState<number>(8);
   const [rVal, setRVal] = useState<number>(3);
-  const [wordInput, setWordInput] = useState<string>('MATEMATIKA');
+  const [wordInput, setWordInput] = useState<string>("MATEMATIKA");
 
   const safePrincipal = Math.max(100_000, Number.isFinite(principal) ? principal : 100_000);
   const safeRate = Math.max(0.1, Math.min(50, Number.isFinite(rate) ? rate : 1));
@@ -99,19 +101,19 @@ export function InteractiveCalculators() {
     const simplePts = [
       `${toX(0)},${toY(safePrincipal)}`,
       ...simpleRes.schedule.map((row) => `${toX(row.period)},${toY(row.totalBalance)}`),
-    ].join(' ');
+    ].join(" ");
 
     const compoundPts = [
       `${toX(0)},${toY(safePrincipal)}`,
       ...compoundRes.schedule.map((row) => `${toX(row.period)},${toY(row.closingBalance)}`),
-    ].join(' ');
+    ].join(" ");
 
     const annuityCumulativePts = [
       `${toX(0)},${toY(0)}`,
       ...annuityRes.schedule.map(
         (row) => `${toX(row.period)},${toY(annuityRes.annuityPayment * row.period)}`
       ),
-    ].join(' ');
+    ].join(" ");
 
     return {
       w,
@@ -138,9 +140,9 @@ export function InteractiveCalculators() {
   const siklisVal = useMemo(() => circularPermutation(safeN), [safeN]);
 
   const wordAnalysis = useMemo(() => {
-    const cleaned = wordInput.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 14);
+    const cleaned = wordInput.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 14);
     if (!cleaned) {
-      return { cleaned: '', total: 0, counts: [] as Array<[string, number]>, result: 0 };
+      return { cleaned: "", total: 0, counts: [] as Array<[string, number]>, result: 0 };
     }
     const map = new Map<string, number>();
     for (const ch of cleaned) {
@@ -158,18 +160,31 @@ export function InteractiveCalculators() {
 
   return (
     <div className="space-y-8">
-      {/* Simulator 1: Matematika Keuangan (Two-Zone Sandbox) */}
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-6"
-        aria-labelledby="sim-keuangan-title"
-      >
-        <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-700">
+            <Calculator className="h-3.5 w-3.5" />
+            Simulator Interaktif
+          </span>
+          <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
+            Kalkulator Matematika Keuangan &amp; Kombinatorik
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-navy-500">
+            Ubah parameter dan lihat hasilnya secara langsung — lengkap dengan kurva
+            pertumbuhan, jadwal angsuran, dan penjabaran faktorial.
+          </p>
+        </div>
+      </div>
+
+      {/* Simulator 1: Matematika Keuangan */}
+      <section className="card overflow-hidden p-0" aria-labelledby="sim-keuangan-title">
+        <div className="flex flex-col gap-3 border-b border-navy-100 bg-navy-50/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 id="sim-keuangan-title" className="text-xl font-bold text-slate-900">
-              Simulator Perbandingan: Bunga Tunggal, Majemuk &amp; Anuitas
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Ubah modal, suku bunga, atau tenor untuk melihat perbedaan total pembayaran dan jadwal angsuran per periode.
+            <h3 id="sim-keuangan-title" className="text-base font-bold text-navy-900">
+              Perbandingan: Bunga Tunggal, Majemuk &amp; Anuitas
+            </h3>
+            <p className="mt-0.5 text-sm text-navy-500">
+              Atur modal, suku bunga, dan tenor untuk membandingkan total pembayaran.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -183,7 +198,7 @@ export function InteractiveCalculators() {
                   setPeriods(preset.periods);
                   setUnitLabel(preset.unit);
                 }}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-900 whitespace-nowrap shrink-0"
+                className="chip"
               >
                 {preset.label}
               </button>
@@ -191,11 +206,11 @@ export function InteractiveCalculators() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
-          {/* Control Deck (Left 4 cols) */}
+        <div className="grid gap-6 p-5 lg:grid-cols-12">
+          {/* Control Deck */}
           <div className="space-y-4 lg:col-span-4">
             <div>
-              <label htmlFor="calc-principal" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="calc-principal" className="label">
                 Modal / Pinjaman Awal (Rp)
               </label>
               <input
@@ -205,14 +220,14 @@ export function InteractiveCalculators() {
                 step={500000}
                 value={principal}
                 onChange={(e) => setPrincipal(Number(e.target.value))}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 tabular-nums focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                className="field font-mono tabular-nums"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+              <div className="flex items-center justify-between text-xs font-semibold text-navy-700">
                 <label htmlFor="calc-rate">Suku Bunga per Periode (%)</label>
-                <span className="font-mono text-sky-800 tabular-nums">
+                <span className="font-mono text-accent-700 tabular-nums">
                   {formatNumberID(safeRate)}% / {unitLabel}
                 </span>
               </div>
@@ -224,7 +239,7 @@ export function InteractiveCalculators() {
                 step={0.5}
                 value={safeRate}
                 onChange={(e) => setRate(Number(e.target.value))}
-                className="mt-2 w-full accent-sky-800"
+                className="mt-2 w-full accent-accent"
               />
               <input
                 type="number"
@@ -234,14 +249,14 @@ export function InteractiveCalculators() {
                 step={0.1}
                 value={rate}
                 onChange={(e) => setRate(Number(e.target.value))}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 tabular-nums focus:border-sky-700 focus:outline-none"
+                className="field mt-1.5 font-mono tabular-nums"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+              <div className="flex items-center justify-between text-xs font-semibold text-navy-700">
                 <label htmlFor="calc-periods">Jumlah Periode / Tenor ({unitLabel})</label>
-                <span className="font-mono text-sky-800 tabular-nums">
+                <span className="font-mono text-accent-700 tabular-nums">
                   {safePeriods} {unitLabel}
                 </span>
               </div>
@@ -253,7 +268,7 @@ export function InteractiveCalculators() {
                 step={1}
                 value={Math.min(60, safePeriods)}
                 onChange={(e) => setPeriods(Number(e.target.value))}
-                className="mt-2 w-full accent-sky-800"
+                className="mt-2 w-full accent-accent"
               />
               <div className="mt-1.5 flex gap-2">
                 <input
@@ -263,13 +278,13 @@ export function InteractiveCalculators() {
                   max={120}
                   value={periods}
                   onChange={(e) => setPeriods(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 tabular-nums focus:border-sky-700 focus:outline-none"
+                  className="field font-mono tabular-nums"
                 />
                 <select
                   aria-label="Satuan periode"
                   value={unitLabel}
                   onChange={(e) => setUnitLabel(e.target.value)}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+                  className="field w-auto"
                 >
                   <option value="tahun">Tahun</option>
                   <option value="bulan">Bulan</option>
@@ -279,65 +294,66 @@ export function InteractiveCalculators() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700">
-              <p className="font-semibold text-slate-900">Mengapa Total Anuitas Lebih Kecil?</p>
+            <div className="rounded-xl border border-navy-100 bg-navy-50/60 p-3.5 text-xs leading-relaxed text-navy-700">
+              <p className="font-semibold text-navy-900">Mengapa Total Anuitas Lebih Kecil?</p>
               <p className="mt-1">
-                Karena pada sistem Anuitas, utang pokok langsung dicicil berkurang setiap periode, sehingga perhitungan bunga di periode berikutnya ikut mengecil.
+                Karena pada sistem Anuitas, utang pokok langsung dicicil berkurang setiap
+                periode, sehingga perhitungan bunga di periode berikutnya ikut mengecil.
               </p>
             </div>
           </div>
 
-          {/* Interactive Stage (Right 8 cols) */}
+          {/* Interactive Stage */}
           <div className="space-y-5 lg:col-span-8">
             {/* 3 Comparison Summary Cards */}
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-semibold text-slate-600">Bunga Tunggal (Linear)</p>
-                <p className="mt-1.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
+              <div className="rounded-2xl border border-navy-100 bg-navy-50/50 p-4">
+                <p className="text-xs font-semibold text-navy-500">Bunga Tunggal (Linear)</p>
+                <p className="mt-1.5 font-mono text-lg font-bold text-navy-900 tabular-nums">
                   {formatRupiah(simpleRes.finalAmount)}
                 </p>
-                <p className="mt-1 text-xs text-slate-600 tabular-nums">
+                <p className="mt-1 text-xs text-navy-500 tabular-nums">
                   Total bunga: {formatRupiah(simpleRes.totalInterest)}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-xs font-semibold text-amber-800">Bunga Majemuk (Eksponensial)</p>
-                <p className="mt-1.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
+                <p className="mt-1.5 font-mono text-lg font-bold text-navy-900 tabular-nums">
                   {formatRupiah(compoundRes.finalAmount)}
                 </p>
-                <p className="mt-1 text-xs text-slate-600 tabular-nums">
+                <p className="mt-1 text-xs text-amber-700 tabular-nums">
                   Total bunga: {formatRupiah(compoundRes.totalInterest)}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4">
-                <p className="text-xs font-semibold text-sky-900">Anuitas (Cicilan Tetap)</p>
-                <p className="mt-1.5 font-mono text-lg font-bold text-sky-950 tabular-nums">
+              <div className="rounded-2xl border border-accent-200 bg-accent-50 p-4">
+                <p className="text-xs font-semibold text-accent-700">Anuitas (Cicilan Tetap)</p>
+                <p className="mt-1.5 font-mono text-lg font-bold text-navy-950 tabular-nums">
                   {formatRupiah(annuityRes.annuityPayment)}
-                  <span className="text-xs font-normal text-sky-800">/{unitLabel}</span>
+                  <span className="text-xs font-normal text-accent-700">/{unitLabel}</span>
                 </p>
-                <p className="mt-1 text-xs text-sky-900 tabular-nums">
+                <p className="mt-1 text-xs text-accent-700 tabular-nums">
                   Total bayar: {formatRupiah(annuityRes.totalPayment)}
                 </p>
               </div>
             </div>
 
             {/* Live Growth SVG Chart */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-navy-100 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-slate-700">
+                <h4 className="text-xs font-semibold text-navy-700">
                   Kurva Akumulasi Nilai &amp; Pembayaran ({safePeriods} {unitLabel})
-                </h3>
-                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                </h4>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-navy-600">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-slate-500" /> Bunga Tunggal
+                    <span className="h-2.5 w-2.5 rounded-sm bg-navy-500" /> Bunga Tunggal
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-sm bg-amber-600" /> Bunga Majemuk
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-sky-700" /> Total Cicilan Anuitas
+                    <span className="h-2.5 w-2.5 rounded-sm bg-accent-600" /> Total Cicilan Anuitas
                   </span>
                 </div>
               </div>
@@ -348,7 +364,6 @@ export function InteractiveCalculators() {
                 role="img"
                 aria-label="Grafik perbandingan pertumbuhan bunga tunggal, bunga majemuk, dan total cicilan anuitas"
               >
-                {/* Grid lines */}
                 {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
                   const y = chartPoints.padY + chartPoints.usableH * (1 - ratio);
                   return (
@@ -365,7 +380,7 @@ export function InteractiveCalculators() {
                         x={chartPoints.padX - 6}
                         y={y + 4}
                         textAnchor="end"
-                        className="fill-slate-400 text-[10px]"
+                        className="fill-navy-400 text-[10px]"
                       >
                         {Math.round((chartPoints.maxVal * ratio) / 1_000_000)}jt
                       </text>
@@ -375,7 +390,7 @@ export function InteractiveCalculators() {
 
                 <polyline
                   fill="none"
-                  stroke="#64748b"
+                  stroke="#28407e"
                   strokeWidth="2.5"
                   points={chartPoints.simplePts}
                 />
@@ -387,13 +402,12 @@ export function InteractiveCalculators() {
                 />
                 <polyline
                   fill="none"
-                  stroke="#0369a1"
+                  stroke="#1e54e0"
                   strokeWidth="2.5"
                   strokeDasharray="6 3"
                   points={chartPoints.annuityCumulativePts}
                 />
 
-                {/* X-Axis Period Ticks */}
                 {[0, Math.round(safePeriods / 2), safePeriods]
                   .filter((v, i, arr) => arr.indexOf(v) === i)
                   .map((tick) => (
@@ -402,35 +416,35 @@ export function InteractiveCalculators() {
                       x={chartPoints.toX(tick)}
                       y={chartPoints.h - 6}
                       textAnchor="middle"
-                      className="fill-slate-500 text-[10px]"
+                      className="fill-navy-500 text-[10px]"
                     >
-                      {tick === 0 ? 'Awal' : `${tick} ${unitLabel}`}
+                      {tick === 0 ? "Awal" : `${tick} ${unitLabel}`}
                     </text>
                   ))}
               </svg>
             </div>
 
             {/* Amortization Table */}
-            <div className="overflow-hidden rounded-xl border border-slate-200">
-              <div className="flex items-center justify-between bg-slate-50 px-4 py-2.5">
-                <h3 className="text-xs font-semibold text-slate-800">
+            <div className="overflow-hidden rounded-2xl border border-navy-100">
+              <div className="flex items-center justify-between bg-navy-50/70 px-4 py-2.5">
+                <h4 className="text-xs font-semibold text-navy-800">
                   Tabel Rincian Angsuran Anuitas per {unitLabel}
-                </h3>
+                </h4>
                 {annuityRes.schedule.length > 12 && (
                   <button
                     type="button"
                     onClick={() => setShowAllSchedule((s) => !s)}
-                    className="text-xs font-semibold text-sky-800 hover:underline"
+                    className="text-xs font-semibold text-accent-700 hover:underline"
                   >
                     {showAllSchedule
-                      ? 'Ringkas (12 baris)'
+                      ? "Ringkas (12 baris)"
                       : `Tampilkan semua (${annuityRes.schedule.length} baris)`}
                   </button>
                 )}
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-y border-slate-200 bg-white text-slate-500">
+                  <thead className="border-y border-navy-100 bg-white text-navy-500">
                     <tr>
                       <th className="px-4 py-2.5 font-semibold">Periode</th>
                       <th className="px-4 py-2.5 font-semibold">Anuitas (A)</th>
@@ -439,23 +453,23 @@ export function InteractiveCalculators() {
                       <th className="px-4 py-2.5 font-semibold">Sisa Utang</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white tabular-nums">
+                  <tbody className="divide-y divide-navy-100 bg-white tabular-nums">
                     {displayedSchedule.map((row) => (
-                      <tr key={row.period} className="hover:bg-slate-50">
-                        <td className="px-4 py-2 font-mono font-semibold text-slate-700">
+                      <tr key={row.period} className="hover:bg-navy-50/50">
+                        <td className="px-4 py-2 font-mono font-semibold text-navy-700">
                           {row.period}
                         </td>
-                        <td className="px-4 py-2 font-mono text-slate-900">
+                        <td className="px-4 py-2 font-mono text-navy-900">
                           {formatRupiah(row.annuity)}
                         </td>
-                        <td className="px-4 py-2 font-mono text-amber-800">
+                        <td className="px-4 py-2 font-mono text-amber-700">
                           {formatRupiah(row.interest)}
                         </td>
-                        <td className="px-4 py-2 font-mono text-emerald-800">
+                        <td className="px-4 py-2 font-mono text-emerald-700">
                           {formatRupiah(row.principalPayment)}
                         </td>
-                        <td className="px-4 py-2 font-mono font-medium text-slate-900">
-                          {row.remainingBalance < 1 ? 'Rp0 (Lunas)' : formatRupiah(row.remainingBalance)}
+                        <td className="px-4 py-2 font-mono font-medium text-navy-900">
+                          {row.remainingBalance < 1 ? "Rp0 (Lunas)" : formatRupiah(row.remainingBalance)}
                         </td>
                       </tr>
                     ))}
@@ -468,29 +482,28 @@ export function InteractiveCalculators() {
       </section>
 
       {/* Simulator 2: Kalkulator Kombinatorik */}
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-6"
-        aria-labelledby="sim-kombinatorik-title"
-      >
-        <div className="border-b border-slate-100 pb-4">
-          <h2 id="sim-kombinatorik-title" className="text-xl font-bold text-slate-900">
+      <section className="card overflow-hidden p-0" aria-labelledby="sim-kombinatorik-title">
+        <div className="border-b border-navy-100 bg-navy-50/50 px-5 py-4">
+          <h3 id="sim-kombinatorik-title" className="text-base font-bold text-navy-900">
             Kalkulator Kombinatorik &amp; Permutasi Kata
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Hitung cepat Permutasi, Kombinasi, Permutasi Siklis, dan Permutasi Unsur Sama lengkap dengan penjabaran faktorialnya.
+          </h3>
+          <p className="mt-0.5 text-sm text-navy-500">
+            Hitung cepat Permutasi, Kombinasi, Permutasi Siklis, dan Permutasi Unsur Sama
+            lengkap dengan penjabaran faktorialnya.
           </p>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 p-5 lg:grid-cols-2">
           {/* P(n,r) & C(n,r) */}
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
-            <h3 className="text-sm font-bold text-slate-900">
+          <div className="space-y-4 rounded-2xl border border-navy-100 bg-navy-50/40 p-5">
+            <h4 className="flex items-center gap-2 text-sm font-bold text-navy-900">
+              <Sigma className="h-4 w-4 text-indigo-600" />
               Permutasi P(n, r), Kombinasi C(n, r) &amp; Siklis
-            </h3>
+            </h4>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="komb-n" className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="komb-n" className="label">
                   Total Unsur (n, maks 15)
                 </label>
                 <input
@@ -500,11 +513,11 @@ export function InteractiveCalculators() {
                   max={15}
                   value={nVal}
                   onChange={(e) => setNVal(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm tabular-nums"
+                  className="field font-mono tabular-nums"
                 />
               </div>
               <div>
-                <label htmlFor="komb-r" className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="komb-r" className="label">
                   Dipilih (r ≤ n)
                 </label>
                 <input
@@ -514,51 +527,51 @@ export function InteractiveCalculators() {
                   max={safeN}
                   value={safeR}
                   onChange={(e) => setRVal(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm tabular-nums"
+                  className="field font-mono tabular-nums"
                 />
               </div>
             </div>
 
             <div className="space-y-2.5 pt-1">
-              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
+              <div className="flex items-center justify-between rounded-xl border border-navy-100 bg-white px-3.5 py-2.5">
                 <div>
-                  <p className="text-xs font-semibold text-slate-900">
+                  <p className="text-xs font-semibold text-navy-900">
                     Permutasi P({safeN}, {safeR}) — Urutan Penting
                   </p>
-                  <p className="font-mono text-[11px] text-slate-500">
-                    {safeN}! / ({safeN} − {safeR})! = {formatNumberID(factorial(safeN))} /{' '}
+                  <p className="font-mono text-[11px] text-navy-500">
+                    {safeN}! / ({safeN} − {safeR})! = {formatNumberID(factorial(safeN))} /{" "}
                     {formatNumberID(factorial(safeN - safeR))}
                   </p>
                 </div>
-                <span className="font-mono text-base font-bold text-sky-900 tabular-nums">
+                <span className="font-mono text-base font-bold text-accent-700 tabular-nums">
                   {formatNumberID(permVal)}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
+              <div className="flex items-center justify-between rounded-xl border border-navy-100 bg-white px-3.5 py-2.5">
                 <div>
-                  <p className="text-xs font-semibold text-slate-900">
+                  <p className="text-xs font-semibold text-navy-900">
                     Kombinasi C({safeN}, {safeR}) — Urutan Diabaikan
                   </p>
-                  <p className="font-mono text-[11px] text-slate-500">
+                  <p className="font-mono text-[11px] text-navy-500">
                     {safeN}! / ({safeR}! × {safeN - safeR}!)
                   </p>
                 </div>
-                <span className="font-mono text-base font-bold text-emerald-800 tabular-nums">
+                <span className="font-mono text-base font-bold text-emerald-700 tabular-nums">
                   {formatNumberID(combVal)}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
+              <div className="flex items-center justify-between rounded-xl border border-navy-100 bg-white px-3.5 py-2.5">
                 <div>
-                  <p className="text-xs font-semibold text-slate-900">
+                  <p className="text-xs font-semibold text-navy-900">
                     Permutasi Siklis ({safeN} objek melingkar)
                   </p>
-                  <p className="font-mono text-[11px] text-slate-500">
+                  <p className="font-mono text-[11px] text-navy-500">
                     ({safeN} − 1)! = {safeN - 1}!
                   </p>
                 </div>
-                <span className="font-mono text-base font-bold text-slate-900 tabular-nums">
+                <span className="font-mono text-base font-bold text-navy-900 tabular-nums">
                   {formatNumberID(siklisVal)}
                 </span>
               </div>
@@ -566,18 +579,19 @@ export function InteractiveCalculators() {
           </div>
 
           {/* Permutasi Unsur Sama Kata */}
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
+          <div className="space-y-4 rounded-2xl border border-navy-100 bg-navy-50/40 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-slate-900">
+              <h4 className="flex items-center gap-2 text-sm font-bold text-navy-900">
+                <TrendingUp className="h-4 w-4 text-indigo-600" />
                 Permutasi Unsur Sama (Susunan Huruf Kata)
-              </h3>
+              </h4>
               <div className="flex flex-wrap gap-1.5">
-                {['MATEMATIKA', 'CENDIKIA', 'PENDIDIK', 'SEKOLAH'].map((w) => (
+                {["MATEMATIKA", "CENDIKIA", "PENDIDIK", "SEKOLAH"].map((w) => (
                   <button
                     key={w}
                     type="button"
                     onClick={() => setWordInput(w)}
-                    className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] font-medium text-slate-700 hover:bg-sky-50"
+                    className="rounded border border-navy-200 bg-white px-2 py-1 font-mono text-[11px] font-medium text-navy-700 transition-colors hover:bg-accent-50 hover:text-accent-700"
                   >
                     {w}
                   </button>
@@ -586,7 +600,7 @@ export function InteractiveCalculators() {
             </div>
 
             <div>
-              <label htmlFor="word-perm" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="word-perm" className="label">
                 Masukkan Kata (maks 14 huruf A–Z)
               </label>
               <input
@@ -596,30 +610,31 @@ export function InteractiveCalculators() {
                 value={wordInput}
                 onChange={(e) => setWordInput(e.target.value)}
                 placeholder="Contoh: MATEMATIKA"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase tracking-wider text-slate-900"
+                className="field font-mono text-sm uppercase tracking-wider text-navy-900"
               />
             </div>
 
             {wordAnalysis.cleaned ? (
-              <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-                <div className="flex items-center justify-between text-xs text-slate-600">
+              <div className="space-y-3 rounded-xl border border-navy-100 bg-white p-4">
+                <div className="flex items-center justify-between text-xs text-navy-600">
                   <span>Total huruf (n):</span>
-                  <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                  <span className="font-mono font-semibold text-navy-900 tabular-nums">
                     {wordAnalysis.total} huruf
                   </span>
                 </div>
 
                 <div>
-                  <p className="text-xs text-slate-600">Frekuensi huruf:</p>
+                  <p className="text-xs text-navy-600">Frekuensi huruf:</p>
                   <div className="mt-1.5 flex flex-wrap gap-2 text-xs font-mono">
                     {wordAnalysis.counts.map(([letter, count]) => (
                       <span
                         key={letter}
-                        className={`rounded border px-2 py-0.5 tabular-nums ${
+                        className={cn(
+                          "rounded border px-2 py-0.5 tabular-nums",
                           count > 1
-                            ? 'border-sky-200 bg-sky-50 font-semibold text-sky-900'
-                            : 'border-slate-200 bg-slate-50 text-slate-700'
-                        }`}
+                            ? "border-accent-200 bg-accent-50 font-semibold text-accent-700"
+                            : "border-navy-200 bg-navy-50 text-navy-700"
+                        )}
                       >
                         {letter}: {count}
                       </span>
@@ -627,23 +642,23 @@ export function InteractiveCalculators() {
                   </div>
                 </div>
 
-                <div className="border-t border-slate-100 pt-3">
-                  <p className="text-xs text-slate-500">Rumus &amp; Hasil Akhir:</p>
-                  <p className="mt-1 font-mono text-xs text-slate-700">
+                <div className="border-t border-navy-100 pt-3">
+                  <p className="text-xs text-navy-500">Rumus &amp; Hasil Akhir:</p>
+                  <p className="mt-1 font-mono text-xs text-navy-700">
                     {wordAnalysis.total}! / (
                     {wordAnalysis.counts
                       .filter(([, c]) => c > 1)
                       .map(([, c]) => `${c}!`)
-                      .join(' × ') || '1'}
+                      .join(" × ") || "1"}
                     )
                   </p>
-                  <p className="mt-1 font-mono text-xl font-bold text-emerald-800 tabular-nums">
+                  <p className="mt-1 font-mono text-xl font-bold text-emerald-700 tabular-nums">
                     {formatNumberID(wordAnalysis.result)} susunan kata berbeda
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Masukkan huruf A–Z untuk menghitung permutasi kata.</p>
+              <p className="text-xs text-navy-500">Masukkan huruf A–Z untuk menghitung permutasi kata.</p>
             )}
           </div>
         </div>

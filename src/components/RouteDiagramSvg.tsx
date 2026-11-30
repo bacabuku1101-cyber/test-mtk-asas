@@ -17,7 +17,7 @@ export function RouteDiagramSvg() {
             markerHeight="6"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c81" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e54e0" />
           </marker>
         </defs>
 
@@ -25,7 +25,7 @@ export function RouteDiagramSvg() {
         <path
           d="M 74 82 Q 145 28 210 38"
           fill="none"
-          stroke="#0f4c81"
+          stroke="#1e54e0"
           strokeWidth="2"
           markerEnd="url(#route-arrow)"
         />
@@ -34,7 +34,7 @@ export function RouteDiagramSvg() {
           y1="88"
           x2="208"
           y2="46"
-          stroke="#0f4c81"
+          stroke="#1e54e0"
           strokeWidth="2"
           markerEnd="url(#route-arrow)"
         />
@@ -43,7 +43,7 @@ export function RouteDiagramSvg() {
         <path
           d="M 254 38 Q 318 28 386 82"
           fill="none"
-          stroke="#0f4c81"
+          stroke="#1e54e0"
           strokeWidth="2"
           markerEnd="url(#route-arrow)"
         />
@@ -52,7 +52,7 @@ export function RouteDiagramSvg() {
           y1="46"
           x2="382"
           y2="88"
-          stroke="#0f4c81"
+          stroke="#1e54e0"
           strokeWidth="2"
           markerEnd="url(#route-arrow)"
         />
@@ -63,7 +63,7 @@ export function RouteDiagramSvg() {
           y1="104"
           x2="208"
           y2="144"
-          stroke="#0f4c81"
+          stroke="#1e54e0"
           strokeWidth="2"
           markerEnd="url(#route-arrow)"
         />
@@ -72,7 +72,7 @@ export function RouteDiagramSvg() {
         <path
           d="M 252 138 Q 312 104 382 96"
           fill="none"
-          stroke="#0f4c81"
+          stroke="#1e54e0"
           strokeWidth="2"
           markerEnd="url(#route-arrow)"
         />
@@ -81,14 +81,14 @@ export function RouteDiagramSvg() {
           y1="145"
           x2="383"
           y2="105"
-          stroke="#0f4c81"
+          stroke="#1e54e0"
           strokeWidth="2"
           markerEnd="url(#route-arrow)"
         />
         <path
           d="M 254 154 Q 332 174 390 112"
           fill="none"
-          stroke="#0f4c81"
+          stroke="#1e54e0"
           strokeWidth="2"
           markerEnd="url(#route-arrow)"
         />

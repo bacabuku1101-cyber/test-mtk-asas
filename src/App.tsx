@@ -1,268 +1,337 @@
-import { useState } from 'react';
-import { BookOpen, Calculator, ClipboardList, FileCheck2 } from 'lucide-react';
-import { QUESTION_PACKETS } from './data/packets';
-import { ALL_QUESTIONS } from './data/allQuestions';
-import { PPKN_KISI_KISI } from './data/ppknData';
-import { QuestionBankSection } from './components/QuestionBankSection';
-import { MateriRingkasanSection } from './components/MateriRingkasanSection';
-import { InteractiveCalculators } from './components/InteractiveCalculators';
-import { PpknKisiKisiSection } from './components/PpknKisiKisiSection';
+import { useState } from "react";
+import {
+  ArrowRight,
+  BookOpen,
+  Calculator,
+  ClipboardList,
+  FileCheck2,
+  GraduationCap,
+  LayoutGrid,
+  Menu,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { QUESTION_PACKETS } from "./data/packets";
+import { ALL_QUESTIONS } from "./data/allQuestions";
+import { PPKN_KISI_KISI } from "./data/ppknData";
+import { QuestionBankSection } from "./components/QuestionBankSection";
+import { MateriRingkasanSection } from "./components/MateriRingkasanSection";
+import { InteractiveCalculators } from "./components/InteractiveCalculators";
+import { PpknKisiKisiSection } from "./components/PpknKisiKisiSection";
+import { cn } from "./lib/design";
 
-type MainTab = 'bank-soal' | 'materi' | 'kalkulator' | 'kisi-ppkn';
+type MainTab = "bank-soal" | "materi" | "kalkulator" | "kisi-ppkn";
+
+const NAV_ITEMS: Array<{ id: MainTab; label: string; icon: typeof BookOpen }> = [
+  { id: "bank-soal", label: "Bank Soal", icon: ClipboardList },
+  { id: "materi", label: "Ringkasan Materi", icon: BookOpen },
+  { id: "kalkulator", label: "Kalkulator", icon: Calculator },
+  { id: "kisi-ppkn", label: "Kisi-Kisi PPKn", icon: FileCheck2 },
+];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<MainTab>('bank-soal');
-  const [selectedPacketId, setSelectedPacketId] = useState<string>('all');
+  const [activeTab, setActiveTab] = useState<MainTab>("bank-soal");
+  const [selectedPacketId, setSelectedPacketId] = useState<string>("all");
   const [quizMode, setQuizMode] = useState<boolean>(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const switchMainTab = (tab: MainTab) => {
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleJumpToPacket = (packetId: string) => {
     setSelectedPacketId(packetId);
-    setActiveTab('bank-soal');
-    document.getElementById('workspace-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setActiveTab("bank-soal");
+    document
+      .getElementById("workspace-section")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handlePrimaryQuizAction = () => {
     setQuizMode((prev) => {
       const next = !prev;
       if (next) {
-        setActiveTab('bank-soal');
-        document.getElementById('workspace-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActiveTab("bank-soal");
+        document
+          .getElementById("workspace-section")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       return next;
     });
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* Top Bar: Strict 3-Zone Contract */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
-          {/* Zone 1: Single-element Brand wordmark */}
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
+      {/* ===================== HEADER ===================== */}
+      <header className="sticky top-0 z-40 border-b border-navy-100/80 bg-paper/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          {/* Brand */}
           <a
             href="#top"
             onClick={(e) => {
               e.preventDefault();
-              setActiveTab('bank-soal');
-              setSelectedPacketId('all');
+              switchMainTab("bank-soal");
+              setSelectedPacketId("all");
             }}
-            className="font-display text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            className="flex shrink-0 items-center gap-2.5"
           >
-            ASAS XII Hub
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent-600 to-navy-800 text-white shadow-glow">
+              <GraduationCap className="h-5 w-5" />
+            </span>
+            <span className="leading-tight">
+              <span className="block font-display text-base font-extrabold tracking-tight text-navy-900">
+                ASAS XII Hub
+              </span>
+              <span className="block text-[10px] font-medium uppercase tracking-[0.16em] text-navy-400">
+                Matematika &amp; PPKn
+              </span>
+            </span>
           </a>
 
-          {/* Zone 2: 4 concise single-line nav links */}
+          {/* Desktop nav */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden items-center gap-1 rounded-full bg-navy-50/70 p-1 md:flex"
           >
-            <button
-              type="button"
-              onClick={() => switchMainTab('bank-soal')}
-              className={`border-b-2 py-1 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'bank-soal'
-                  ? 'border-sky-800 text-slate-950 font-semibold'
-                  : 'border-transparent hover:text-slate-900'
-              }`}
-            >
-              Bank Soal
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMainTab('materi')}
-              className={`border-b-2 py-1 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'materi'
-                  ? 'border-sky-800 text-slate-950 font-semibold'
-                  : 'border-transparent hover:text-slate-900'
-              }`}
-            >
-              Ringkasan Materi
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMainTab('kalkulator')}
-              className={`border-b-2 py-1 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'kalkulator'
-                  ? 'border-sky-800 text-slate-950 font-semibold'
-                  : 'border-transparent hover:text-slate-900'
-              }`}
-            >
-              Kalkulator
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMainTab('kisi-ppkn')}
-              className={`border-b-2 py-1 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'kisi-ppkn'
-                  ? 'border-sky-800 text-slate-950 font-semibold'
-                  : 'border-transparent hover:text-slate-900'
-              }`}
-            >
-              Kisi-Kisi PPKn
-            </button>
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => switchMainTab(item.id)}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200",
+                    isActive
+                      ? "bg-white text-navy-900 shadow-soft"
+                      : "text-navy-500 hover:text-navy-900"
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </button>
+              );
+            })}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
-          <div className="shrink-0">
+          {/* Desktop primary action + Mobile menu toggle */}
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={handlePrimaryQuizAction}
-              className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                quizMode
-                  ? 'bg-emerald-700 text-white hover:bg-emerald-800'
-                  : 'bg-sky-800 text-white hover:bg-sky-900'
-              }`}
+              className={cn(
+                "btn hidden sm:inline-flex",
+                quizMode ? "btn-ink" : "btn-primary"
+              )}
             >
-              {quizMode ? 'Mode Latihan Aktif' : 'Mulai Latihan'}
+              <Sparkles className="h-4 w-4" />
+              {quizMode ? "Mode Latihan Aktif" : "Mulai Latihan"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Buka menu navigasi"
+              aria-expanded={mobileMenuOpen}
+              className="btn btn-ghost px-3 md:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Tab Strip */}
-        <div className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 px-4 py-1.5 md:hidden">
-          {[
-            { id: 'bank-soal' as MainTab, label: 'Bank Soal' },
-            { id: 'materi' as MainTab, label: 'Materi' },
-            { id: 'kalkulator' as MainTab, label: 'Kalkulator' },
-            { id: 'kisi-ppkn' as MainTab, label: 'Kisi PPKn' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => switchMainTab(tab.id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
-                activeTab === tab.id
-                  ? 'bg-sky-800 text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        {/* Mobile drawer */}
+        {mobileMenuOpen && (
+          <div className="border-t border-navy-100 bg-paper px-4 py-3 md:hidden">
+            <nav aria-label="Navigasi mobile" className="grid gap-1.5">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => switchMainTab(item.id)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+                      isActive
+                        ? "bg-accent-50 text-accent-700"
+                        : "text-navy-700 hover:bg-navy-50"
+                    )}
+                  >
+                    <Icon className="h-5 w-5" />
+                    {item.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={handlePrimaryQuizAction}
+                className={cn("btn mt-1 w-full", quizMode ? "btn-ink" : "btn-primary")}
+              >
+                <Sparkles className="h-4 w-4" />
+                {quizMode ? "Mode Latihan Aktif" : "Mulai Latihan"}
+              </button>
+            </nav>
+          </div>
+        )}
       </header>
 
-      <main id="top" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 space-y-8">
-        {/* Hero Overview & 4-Column Summary Strip */}
-        {activeTab === 'bank-soal' && (
-          <section className="space-y-6" aria-label="Ringkasan portal pembelajaran">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-              <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-7">
-                  <p className="text-xs font-semibold text-sky-900">
-                    Portal Belajar Terpadu · Matematika &amp; PPKn Kelas XII
-                  </p>
-                  <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-4xl [text-wrap:balance]">
-                    Semua Modul, LKPD, dan Kisi-Kisi Lengkap dengan Cara &amp; Jawaban
-                  </h1>
-                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                    Seluruh 15 dokumen pembelajaran—mulai dari Bunga Tunggal, Majemuk, Anuitas, Kaidah Pencacahan, Permutasi, Kombinasi, Peluang, Drill Peluang, Latihan Peluang XII, Persiapan ASAS Gabungan, hingga Modul &amp; Kisi-Kisi PPKn—dirangkum dalam satu tempat beserta langkah penyelesaian terverifikasi.
-                  </p>
-                </div>
+      <main id="top" className="flex-1">
+        {/* ===================== EDITORIAL HERO (Bank Soal home) ===================== */}
+        {activeTab === "bank-soal" && (
+          <section className="relative overflow-hidden bg-navy-950">
+            {/* Ambient decoration */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-90"
+            >
+              <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-accent-600/30 blur-3xl animate-float" />
+              <div className="absolute right-0 top-10 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
+              <div
+                className="absolute inset-0 opacity-[0.07]"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)",
+                  backgroundSize: "44px 44px",
+                }}
+              />
+            </div>
 
-                <div className="grid grid-cols-2 gap-3 lg:col-span-5">
-                  <button
-                    type="button"
-                    onClick={() => handleJumpToPacket('all')}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left transition-colors hover:border-sky-300 hover:bg-sky-50/60"
-                  >
-                    <ClipboardList className="h-5 w-5 text-sky-800" />
-                    <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-                      {ALL_QUESTIONS.length}
-                    </p>
-                    <p className="text-xs font-medium text-slate-600">
-                      Soal &amp; Studi Kasus Lengkap
-                    </p>
-                  </button>
+            <div className="relative mx-auto max-w-7xl px-4 pb-24 pt-14 sm:px-6 sm:pt-20">
+              <span className="kicker">
+                <Sparkles className="h-3.5 w-3.5" />
+                Portal Belajar Terpadu · Kelas XII
+              </span>
 
-                  <button
-                    type="button"
-                    onClick={() => switchMainTab('kisi-ppkn')}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left transition-colors hover:border-sky-300 hover:bg-sky-50/60"
-                  >
-                    <FileCheck2 className="h-5 w-5 text-sky-800" />
-                    <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-                      {PPKN_KISI_KISI.length}
-                    </p>
-                    <p className="text-xs font-medium text-slate-600">
-                      Indikator Kisi-Kisi PPKn
-                    </p>
-                  </button>
+              <h1 className="mt-5 max-w-3xl text-3xl font-extrabold leading-[1.08] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
+                Kuasai Matematika &amp; PPKn Kelas XII, dari{" "}
+                <span className="bg-gradient-to-r from-accent-300 via-accent-200 to-emerald-300 bg-clip-text text-transparent">
+                  Modul hingga Pembahasan
+                </span>
+                .
+              </h1>
 
-                  <button
-                    type="button"
-                    onClick={() => switchMainTab('materi')}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left transition-colors hover:border-sky-300 hover:bg-sky-50/60"
-                  >
-                    <BookOpen className="h-5 w-5 text-sky-800" />
-                    <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-                      4 Modul
-                    </p>
-                    <p className="text-xs font-medium text-slate-600">
-                      Ringkasan Rumus &amp; Konsep
-                    </p>
-                  </button>
+              <p className="mt-5 max-w-2xl text-sm leading-relaxed text-navy-200 sm:text-base">
+                Seluruh 15 dokumen pembelajaran — Bunga Tunggal, Majemuk, Anuitas,
+                Kaidah Pencacahan, Permutasi, Kombinasi, Peluang, hingga Kisi-Kisi
+                PPKn — dirangkum dalam satu tempat dengan langkah penyelesaian
+                terverifikasi dan simulator interaktif.
+              </p>
 
-                  <button
-                    type="button"
-                    onClick={() => switchMainTab('kalkulator')}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left transition-colors hover:border-sky-300 hover:bg-sky-50/60"
-                  >
-                    <Calculator className="h-5 w-5 text-sky-800" />
-                    <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
-                      Live
-                    </p>
-                    <p className="text-xs font-medium text-slate-600">
-                      Simulator Anuitas &amp; Pencacahan
-                    </p>
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Packet Jump Strip */}
-              <div className="mt-6 border-t border-slate-100 pt-5">
-                <p className="mb-2.5 text-xs font-semibold text-slate-500">
-                  Akses Cepat Per Dokumen / Paket Soal:
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleJumpToPacket('all')}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      selectedPacketId === 'all'
-                        ? 'border-sky-800 bg-sky-800 text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    Semua Paket ({ALL_QUESTIONS.length})
-                  </button>
-                  {QUESTION_PACKETS.map((pkt) => (
-                    <button
-                      key={pkt.id}
-                      type="button"
-                      onClick={() => handleJumpToPacket(pkt.id)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        selectedPacketId === pkt.id
-                          ? 'border-sky-800 bg-sky-800 text-white'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      {pkt.shortTitle}
-                    </button>
-                  ))}
-                </div>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handlePrimaryQuizAction}
+                  className="btn btn-primary px-5 py-3"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {quizMode ? "Mode Latihan Aktif" : "Mulai Latihan"}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMainTab("materi")}
+                  className="btn border border-white/20 bg-white/5 px-5 py-3 text-white backdrop-blur hover:bg-white/10"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  Jelajahi Materi
+                </button>
               </div>
             </div>
           </section>
         )}
 
-        {/* Active Section */}
-        <div id="workspace-section" className="scroll-mt-20">
-          {activeTab === 'bank-soal' && (
+        {/* ===================== PROGRESS SUMMARY + QUICK JUMP ===================== */}
+        {activeTab === "bank-soal" && (
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            {/* Overlapping stat strip */}
+            <div className="-mt-14 grid grid-cols-2 gap-3 sm:-mt-16 lg:grid-cols-4">
+              <StatCard
+                icon={ClipboardList}
+                tint="bg-accent-50"
+                iconColor="text-accent-700"
+                value={ALL_QUESTIONS.length}
+                label="Soal & Studi Kasus"
+                delay="0ms"
+                onClick={() => handleJumpToPacket("all")}
+              />
+              <StatCard
+                icon={FileCheck2}
+                tint="bg-amber-50"
+                iconColor="text-amber-700"
+                value={PPKN_KISI_KISI.length}
+                label="Indikator Kisi-Kisi PPKn"
+                delay="80ms"
+                onClick={() => switchMainTab("kisi-ppkn")}
+              />
+              <StatCard
+                icon={BookOpen}
+                tint="bg-emerald-50"
+                iconColor="text-emerald-700"
+                value="4 Modul"
+                label="Ringkasan Rumus & Konsep"
+                delay="160ms"
+                onClick={() => switchMainTab("materi")}
+              />
+              <StatCard
+                icon={Calculator}
+                tint="bg-indigo-50"
+                iconColor="text-indigo-700"
+                value="Live"
+                label="Simulator Anuitas & Pencacahan"
+                delay="240ms"
+                onClick={() => switchMainTab("kalkulator")}
+              />
+            </div>
+
+            {/* Quick packet jump */}
+            <div className="mt-6 card p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-navy-500">
+                <LayoutGrid className="h-4 w-4" />
+                Akses Cepat Per Dokumen / Paket Soal
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleJumpToPacket("all")}
+                  className={cn(
+                    "chip",
+                    selectedPacketId === "all" && "chip-active"
+                  )}
+                >
+                  Semua Paket ({ALL_QUESTIONS.length})
+                </button>
+                {QUESTION_PACKETS.map((pkt) => (
+                  <button
+                    key={pkt.id}
+                    type="button"
+                    onClick={() => handleJumpToPacket(pkt.id)}
+                    className={cn(
+                      "chip",
+                      selectedPacketId === pkt.id && "chip-active"
+                    )}
+                  >
+                    {pkt.shortTitle}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================== WORKSPACE ===================== */}
+        <div
+          id="workspace-section"
+          className={cn(
+            "mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-8 sm:px-6 sm:py-10",
+            "pb-28 md:pb-14"
+          )}
+        >
+          {activeTab === "bank-soal" && (
             <QuestionBankSection
               selectedPacketId={selectedPacketId}
               onSelectPacket={setSelectedPacketId}
@@ -271,20 +340,102 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'materi' && <MateriRingkasanSection />}
+          {activeTab === "materi" && <MateriRingkasanSection />}
 
-          {activeTab === 'kalkulator' && <InteractiveCalculators />}
+          {activeTab === "kalkulator" && <InteractiveCalculators />}
 
-          {activeTab === 'kisi-ppkn' && <PpknKisiKisiSection />}
+          {activeTab === "kisi-ppkn" && <PpknKisiKisiSection />}
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>ASAS XII Hub — Materi, LKPD, Bank Soal &amp; Pembahasan Terpadu</p>
-          <p>Matematika Keuangan · Kaidah Pencacahan &amp; Kombinasi · Peluang · PPKn Kelas XII</p>
+      {/* ===================== MOBILE BOTTOM NAV ===================== */}
+      <nav
+        aria-label="Navigasi bawah"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-navy-100 bg-paper/95 backdrop-blur-md md:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => switchMainTab(item.id)}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-semibold transition-colors",
+                  isActive ? "text-accent-700" : "text-navy-400"
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "h-5 w-5 transition-transform",
+                    isActive && "scale-110"
+                  )}
+                />
+                <span className="px-1 text-center leading-tight">
+                  {item.label.replace("Ringkasan ", "").replace("Kisi-Kisi ", "")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <footer className="border-t border-navy-100 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-navy-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="font-medium text-navy-700">
+            ASAS XII Hub — Materi, LKPD, Bank Soal &amp; Pembahasan Terpadu
+          </p>
+          <p>
+            Matematika Keuangan · Kaidah Pencacahan &amp; Kombinasi · Peluang · PPKn
+            Kelas XII
+          </p>
         </div>
       </footer>
     </div>
+  );
+}
+
+function StatCard({
+  icon: Icon,
+  tint,
+  iconColor,
+  value,
+  label,
+  delay,
+  onClick,
+}: {
+  icon: typeof BookOpen;
+  tint: string;
+  iconColor: string;
+  value: number | string;
+  label: string;
+  delay: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{ animationDelay: delay }}
+      className="card card-hover group flex flex-col gap-3 p-4 text-left animate-fade-up sm:p-5"
+    >
+      <span
+        className={cn(
+          "grid h-10 w-10 place-items-center rounded-xl",
+          tint,
+          iconColor
+        )}
+      >
+        <Icon className="h-5 w-5" />
+      </span>
+      <div>
+        <p className="font-mono text-2xl font-bold tabular-nums text-navy-900">
+          {value}
+        </p>
+        <p className="mt-0.5 text-xs font-medium text-navy-500">{label}</p>
+      </div>
+    </button>
   );
 }

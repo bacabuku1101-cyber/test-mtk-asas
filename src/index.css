@@ -1,29 +1,171 @@
 @import "tailwindcss";
 
+/* =========================================================================
+   ASAS XII HUB — DESIGN SYSTEM
+   Palette: deep navy · warm off-white (paper) · measured blue + emerald accent
+   ========================================================================= */
+@theme {
+  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "Cascadia Code", monospace;
+
+  /* Warm off-white paper surfaces */
+  --color-paper: #f6f5f0;
+  --color-paper-50: #fbfaf7;
+  --color-paper-100: #f1efe8;
+  --color-paper-200: #e7e4d9;
+
+  /* Ink / navy scale */
+  --color-ink: #07101f;
+  --color-navy-50: #eef2fb;
+  --color-navy-100: #dce4f5;
+  --color-navy-200: #b9c8e9;
+  --color-navy-300: #8aa1d6;
+  --color-navy-400: #5a73bc;
+  --color-navy-500: #38529a;
+  --color-navy-600: #28407e;
+  --color-navy-700: #1b2e5e;
+  --color-navy-800: #12224a;
+  --color-navy-900: #0b1838;
+  --color-navy-950: #060e22;
+
+  /* Measured blue accent */
+  --color-accent: #2f6bff;
+  --color-accent-50: #eaf0ff;
+  --color-accent-100: #d6e2ff;
+  --color-accent-200: #aec4ff;
+  --color-accent-300: #7e9dff;
+  --color-accent-400: #5279ff;
+  --color-accent-500: #2f6bff;
+  --color-accent-600: #1e54e0;
+  --color-accent-700: #1a44b8;
+  --color-accent-800: #1b3a93;
+  --color-accent-900: #1c3474;
+
+  /* Refined shadows */
+  --shadow-card: 0 1px 2px rgba(8, 16, 38, 0.05), 0 22px 48px -28px rgba(8, 16, 38, 0.28);
+  --shadow-soft: 0 1px 2px rgba(8, 16, 38, 0.05), 0 8px 22px -16px rgba(8, 16, 38, 0.2);
+  --shadow-glow: 0 18px 50px -16px rgba(47, 107, 255, 0.55);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
 @layer base {
-  :root {
-    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
 
-  .font-mono, code, pre {
-    font-family: var(--font-mono);
+  ::selection {
+    background: var(--color-accent-100);
+    color: var(--color-navy-900);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-navy-200) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-navy-200);
+    border-radius: 9999px;
   }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+@layer components {
+  /* Surfaces -------------------------------------------------------------- */
+  .card {
+    @apply rounded-2xl border border-navy-100/70 bg-white shadow-soft;
+  }
+  .card-hover {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-navy-200 hover:shadow-card;
+  }
+
+  /* Buttons --------------------------------------------------------------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-accent text-white shadow-glow hover:bg-accent-600 active:bg-accent-700;
+  }
+  .btn-ink {
+    @apply bg-navy-900 text-white hover:bg-navy-800 active:bg-navy-950;
+  }
+  .btn-ghost {
+    @apply border border-navy-200 bg-white text-navy-800 hover:border-navy-300 hover:bg-navy-50;
+  }
+  .btn-soft {
+    @apply bg-navy-50 text-navy-800 hover:bg-navy-100;
+  }
+
+  /* Form fields ----------------------------------------------------------- */
+  .field {
+    @apply w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-ink shadow-inset transition-colors placeholder:text-navy-300 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold text-navy-700;
+  }
+
+  /* Chips / segmented controls ------------------------------------------- */
+  .chip {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-navy-200 bg-white px-3.5 py-2 text-xs font-medium text-navy-700 transition-all duration-200 hover:border-accent hover:bg-accent-50 hover:text-accent-700;
+  }
+  .chip-active {
+    @apply border-accent bg-accent text-white shadow-glow hover:bg-accent-600 hover:text-white;
+  }
+
+  .seg {
+    @apply inline-flex flex-wrap items-center gap-1 rounded-xl bg-navy-50 p-1;
+  }
+  .seg-btn {
+    @apply rounded-lg px-3 py-1.5 text-xs font-semibold text-navy-500 transition-colors duration-200 hover:text-navy-900;
+  }
+  .seg-active {
+    @apply bg-white text-navy-900 shadow-soft;
+  }
+
+  /* Badges ---------------------------------------------------------------- */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset;
+  }
+
+  /* Editorial kicker (on dark) ------------------------------------------- */
+  .kicker {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-200;
+  }
+}
+
+/* Entrance + ambient motion ------------------------------------------------ */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-up {
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-16px); }
+}
+.animate-float {
+  animation: float-soft 9s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -31,5 +173,6 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
