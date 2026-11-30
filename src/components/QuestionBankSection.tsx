@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Eye,
   EyeOff,
+  Lock,
   RotateCcw,
   Search,
   Sparkles,
@@ -16,12 +17,22 @@ import { ALL_QUESTIONS } from "../data/allQuestions";
 import { DifficultyLevel, PacketCategory, QuestionItem } from "../types/study";
 import { RouteDiagramSvg } from "./RouteDiagramSvg";
 import { CATEGORY_META, DIFFICULTY_META, cn } from "../lib/design";
+import {
+  clearPractice,
+  defaultPractice,
+  loadPractice,
+  savePractice,
+  type PracticeMode,
+} from "../lib/progressStorage";
+import { PDF_BY_PACKET, pdfHref } from "../data/pdfSources";
 
 interface QuestionBankSectionProps {
   selectedPacketId: string;
   onSelectPacket: (packetId: string) => void;
-  quizMode: boolean;
-  onToggleQuizMode: () => void;
+  practiceMode: PracticeMode;
+  onSetPracticeMode: (mode: PracticeMode) => void;
+  /** Benih pencarian dari luar (mis. tombol "Latih sub" di Kisi MTK). */
+  initialSearch?: string;
 }
 
 const CATEGORY_LABELS: Record<PacketCategory | "all", string> = {
@@ -43,15 +54,69 @@ const DIFFICULTY_FILTERS: Array<DifficultyLevel | "ALL"> = [
 export function QuestionBankSection({
   selectedPacketId,
   onSelectPacket,
-  quizMode,
-  onToggleQuizMode,
+  practiceMode,
+  onSetPracticeMode,
+  initialSearch,
 }: QuestionBankSectionProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<PacketCategory | "all">("all");
-  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyLevel | "ALL">("ALL");
-  const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>({});
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  // Muat progres tersimpan sekali saat mount (null → default).
+  const [boot] = useState(() => loadPractice());
+  const [searchQuery, setSearchQuery] = useState(
+    () => initialSearch ?? boot?.filters.search ?? ""
+  );
+  const [categoryFilter, setCategoryFilter] = useState<PacketCategory | "all">(
+    () => (boot?.filters.category as PacketCategory | "all" | undefined) ?? "all"
+  );
+  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyLevel | "ALL">(
+    () => (boot?.filters.difficulty as DifficultyLevel | "ALL" | undefined) ?? "ALL"
+  );
+  const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>(
+    () => boot?.openSolutions ?? {}
+  );
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(
+    () => boot?.selectedOptions ?? {}
+  );
+  const [revealed, setRevealed] = useState<Record<string, boolean>>(
+    () => boot?.revealed ?? {}
+  );
   const [expandAll, setExpandAll] = useState(false);
+  const [resetArmed, setResetArmed] = useState(false);
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const hiddenMode = practiceMode === "hidden";
+
+  // Simpan progres (debounce) — hanya key milik aplikasi.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const payload = defaultPractice();
+      payload.updatedAt = Date.now();
+      payload.selectedOptions = selectedOptions;
+      payload.openSolutions = openSolutions;
+      payload.revealed = revealed;
+      payload.filters = {
+        packet: selectedPacketId,
+        category: categoryFilter,
+        difficulty: difficultyFilter,
+        search: searchQuery,
+      };
+      savePractice(payload);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [
+    selectedOptions,
+    openSolutions,
+    revealed,
+    selectedPacketId,
+    categoryFilter,
+    difficultyFilter,
+    searchQuery,
+  ]);
+
+  useEffect(
+    () => () => {
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+    },
+    []
+  );
 
   const visiblePackets = useMemo(() => {
     if (categoryFilter === "all") return QUESTION_PACKETS;
@@ -86,29 +151,66 @@ export function QuestionBankSection({
   const mcqScore = useMemo(() => {
     let answered = 0;
     let correct = 0;
+    let revealedCount = 0;
     for (const item of mcqItems) {
       const chosen = selectedOptions[item.id];
       if (chosen) {
         answered++;
-        if (chosen === item.correctOption) correct++;
+        const isRevealed = !hiddenMode || revealed[item.id] === true;
+        if (isRevealed) {
+          revealedCount++;
+          if (chosen === item.correctOption) correct++;
+        }
       }
     }
-    return { answered, correct, total: mcqItems.length };
-  }, [mcqItems, selectedOptions]);
+    return {
+      answered,
+      correct,
+      revealed: revealedCount,
+      total: mcqItems.length,
+    };
+  }, [mcqItems, selectedOptions, revealed, hiddenMode]);
 
   const isSolutionOpen = (id: string) => {
+    // Mode kunci tersembunyi: pembahasan tertutup sampai diungkap.
+    if (hiddenMode && revealed[id] !== true) return false;
     if (openSolutions[id] !== undefined) return openSolutions[id];
     return expandAll;
   };
 
   const toggleSolution = (id: string) => {
+    if (hiddenMode && revealed[id] !== true) {
+      // Mengklik "Lihat Cara" = tindakan eksplisit membuka kunci soal itu.
+      setRevealed((prev) => ({ ...prev, [id]: true }));
+      setOpenSolutions((prev) => ({ ...prev, [id]: true }));
+      return;
+    }
     setOpenSolutions((prev) => ({
       ...prev,
       [id]: !isSolutionOpen(id),
     }));
   };
 
+  const revealSolution = (id: string) => {
+    setRevealed((prev) => ({ ...prev, [id]: true }));
+    setOpenSolutions((prev) => ({ ...prev, [id]: true }));
+  };
+
   const handleExpandAllToggle = () => {
+    if (hiddenMode) {
+      // Mode tersembunyi: "Ungkap Semua Kunci" hanya untuk soal terjawab.
+      const nextRevealed: Record<string, boolean> = { ...revealed };
+      const nextOpen: Record<string, boolean> = { ...openSolutions };
+      for (const item of mcqItems) {
+        if (selectedOptions[item.id]) {
+          nextRevealed[item.id] = true;
+          nextOpen[item.id] = true;
+        }
+      }
+      setRevealed(nextRevealed);
+      setOpenSolutions(nextOpen);
+      return;
+    }
     const next = !expandAll;
     setExpandAll(next);
     setOpenSolutions({});
@@ -116,15 +218,29 @@ export function QuestionBankSection({
 
   const handleSelectOption = (questionId: string, optionLabel: string) => {
     setSelectedOptions((prev) => ({ ...prev, [questionId]: optionLabel }));
-    if (!quizMode) {
+    if (!hiddenMode) {
       setOpenSolutions((prev) => ({ ...prev, [questionId]: true }));
     }
   };
 
   const resetProgress = () => {
+    if (!resetArmed) {
+      // Reset aman: butuh konfirmasi dua langkah.
+      setResetArmed(true);
+      resetTimer.current = setTimeout(() => setResetArmed(false), 4000);
+      return;
+    }
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    setResetArmed(false);
+    clearPractice();
     setSelectedOptions({});
     setOpenSolutions({});
+    setRevealed({});
     setExpandAll(false);
+    setSearchQuery("");
+    setCategoryFilter("all");
+    setDifficultyFilter("ALL");
+    onSelectPacket("all");
   };
 
   const activePacketMeta = QUESTION_PACKETS.find((p) => p.id === selectedPacketId);
@@ -158,36 +274,62 @@ export function QuestionBankSection({
             {expandAll ? "Tutup Semua Cara" : "Buka Semua Cara"}
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleQuizMode}
-            className={cn("btn", quizMode ? "btn-ink" : "btn-primary")}
-          >
-            <Sparkles className="h-4 w-4" />
-            {quizMode ? "Mode Latihan: Aktif" : "Aktifkan Mode Latihan"}
-          </button>
+          <div className="seg" role="group" aria-label="Mode latihan">
+            <button
+              type="button"
+              onClick={() => onSetPracticeMode("instant")}
+              className={cn("seg-btn", !hiddenMode && "seg-active")}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Instan
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetPracticeMode("hidden")}
+              className={cn("seg-btn", hiddenMode && "seg-active")}
+            >
+              <Lock className="h-3.5 w-3.5" />
+              Kunci Tersembunyi
+            </button>
+          </div>
 
-          {Object.keys(selectedOptions).length > 0 && (
+          {(Object.keys(selectedOptions).length > 0 || searchQuery) && (
             <button
               type="button"
               onClick={resetProgress}
-              className="btn btn-ghost"
+              className={cn("btn", resetArmed ? "btn-ink" : "btn-ghost")}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset Pilihan
+              {resetArmed ? "Yakin? Klik lagi untuk hapus" : "Reset Progres"}
             </button>
           )}
         </div>
       </div>
 
-      {/* Quiz mode banner */}
-      {quizMode && (
+      {/* Mode banner */}
+      {hiddenMode ? (
         <div className="flex items-start gap-3 rounded-2xl border border-accent-200 bg-gradient-to-r from-accent-50 to-accent-50/40 p-4">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-white">
+            <Lock className="h-4 w-4" />
+          </span>
+          <div className="text-sm">
+            <p className="font-semibold text-navy-900">
+              Mode Latihan — Kunci Tersembunyi aktif
+            </p>
+            <p className="text-navy-600">
+              Pilih jawaban dulu; benar/salah dan pembahasan tetap terkunci sampai
+              kamu menekan &quot;Ungkap Kunci&quot;. Progres tersimpan otomatis —
+              aman dilanjutkan setelah halaman dimuat ulang.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-start gap-3 rounded-2xl border border-navy-100 bg-navy-50/60 p-4">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-navy-900 text-white">
             <Sparkles className="h-4 w-4" />
           </span>
           <div className="text-sm">
-            <p className="font-semibold text-navy-900">Mode Latihan aktif</p>
+            <p className="font-semibold text-navy-900">Umpan Balik Instan aktif</p>
             <p className="text-navy-600">
               Pilih jawaban pada soal pilihan ganda untuk melihat langsung benar atau
               salah. Kunci jawaban &amp; pembahasan terbuka setelah kamu menjawab.
@@ -285,8 +427,24 @@ export function QuestionBankSection({
               )}
             >
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Skor Pilihan Ganda: {mcqScore.correct}/{mcqScore.total} benar
-              <span className="text-navy-400">({mcqScore.answered} dijawab)</span>
+              {hiddenMode ? (
+                <>
+                  Terjawab: {mcqScore.answered}/{mcqScore.total}
+                  {mcqScore.revealed > 0 && (
+                    <span className="text-navy-400">
+                      · Benar {mcqScore.correct} (dari {mcqScore.revealed} diungkap)
+                    </span>
+                  )}
+                  {mcqScore.revealed === 0 && (
+                    <span className="text-navy-400">· kunci belum diungkap</span>
+                  )}
+                </>
+              ) : (
+                <>
+                  Skor Pilihan Ganda: {mcqScore.correct}/{mcqScore.total} benar
+                  <span className="text-navy-400">({mcqScore.answered} dijawab)</span>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -308,8 +466,21 @@ export function QuestionBankSection({
               {activePacketMeta.description}
             </p>
           </div>
-          <span className="rounded-lg bg-white/70 px-2.5 py-1 text-[11px] font-medium text-navy-500">
-            Sumber: {activePacketMeta.sourceFileName}
+          <span className="flex items-center gap-2">
+            <span className="rounded-lg bg-white/70 px-2.5 py-1 text-[11px] font-medium text-navy-500">
+              Sumber: {activePacketMeta.sourceFileName}
+            </span>
+            {PDF_BY_PACKET[activePacketMeta.id] && (
+              <a
+                href={pdfHref(PDF_BY_PACKET[activePacketMeta.id].file)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-soft"
+                aria-label={`Buka PDF ${PDF_BY_PACKET[activePacketMeta.id].label}`}
+              >
+                Buka PDF Sumber
+              </a>
+            )}
           </span>
         </div>
       )}
@@ -343,8 +514,11 @@ export function QuestionBankSection({
             <QuestionCard
               key={item.id}
               item={item}
+              hiddenMode={hiddenMode}
+              revealed={revealed[item.id] === true}
               isOpen={isSolutionOpen(item.id)}
               onToggleOpen={() => toggleSolution(item.id)}
+              onReveal={() => revealSolution(item.id)}
               selectedOption={selectedOptions[item.id]}
               onSelectOption={(opt) => handleSelectOption(item.id, opt)}
             />
@@ -361,16 +535,22 @@ function ClipboardListMini() {
 
 interface QuestionCardProps {
   item: QuestionItem;
+  hiddenMode: boolean;
+  revealed: boolean;
   isOpen: boolean;
   onToggleOpen: () => void;
+  onReveal: () => void;
   selectedOption?: string;
   onSelectOption: (option: string) => void;
 }
 
 function QuestionCard({
   item,
+  hiddenMode,
+  revealed,
   isOpen,
   onToggleOpen,
+  onReveal,
   selectedOption,
   onSelectOption,
 }: QuestionCardProps) {
@@ -430,7 +610,8 @@ function QuestionCard({
           {item.options.map((opt) => {
             const isSelected = selectedOption === opt.label;
             const isCorrect = item.correctOption === opt.label;
-            const showState = Boolean(selectedOption);
+            // Mode tersembunyi: warna benar/salah hanya setelah kunci diungkap.
+            const showState = Boolean(selectedOption) && (!hiddenMode || revealed);
 
             let btnStyle =
               "border-navy-200 bg-white text-navy-800 hover:border-accent hover:bg-accent-50/60";
@@ -470,7 +651,20 @@ function QuestionCard({
         </div>
       )}
 
-      {selectedOption && item.correctOption && (
+      {/* Mode kunci tersembunyi: jawaban tersimpan, kunci tetap tertutup */}
+      {hiddenMode && selectedOption && !revealed && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent-200 bg-accent-50/70 px-3.5 py-2.5">
+          <p className="text-xs font-semibold text-accent-800">
+            Jawaban tersimpan: {selectedOption} — kunci &amp; pembahasan terkunci.
+          </p>
+          <button type="button" onClick={onReveal} className="btn btn-soft">
+            <Eye className="h-3.5 w-3.5" />
+            Ungkap Kunci
+          </button>
+        </div>
+      )}
+
+      {selectedOption && item.correctOption && (!hiddenMode || revealed) && (
         <p
           className={cn(
             "mt-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold",
@@ -500,15 +694,23 @@ function QuestionCard({
             </>
           ) : (
             <>
-              <ChevronDown className="h-4 w-4" />
-              Lihat Cara &amp; Jawaban Lengkap
+              {hiddenMode && !revealed ? (
+                <Eye className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+              {hiddenMode && !revealed
+                ? "Lihat Cara — buka kunci soal ini"
+                : "Lihat Cara & Jawaban Lengkap"}
             </>
           )}
         </button>
 
         {!isOpen && (
           <span className="text-xs text-navy-400">
-            Klik untuk melihat langkah pengerjaan dan hasil akhir
+            {hiddenMode && !revealed
+              ? "Membuka langkah berarti mengungkap kunci soal ini"
+              : "Klik untuk melihat langkah pengerjaan dan hasil akhir"}
           </span>
         )}
       </div>
