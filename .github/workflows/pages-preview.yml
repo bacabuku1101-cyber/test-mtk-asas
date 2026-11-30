@@ -85,6 +85,10 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund && npm i --no-save puppeteer-core
       - name: Smoke test URL eksternal (mis. Vercel)
+        shell: bash
         env:
           PAGES_URL: ${{ inputs.target_url }}
-        run: node .github/pages-smoke.mjs
+        run: |
+          node .github/pages-smoke.mjs 2>&1 | tee smoke.log || status=$?
+          grep -E '^(PASS|FAIL|RESULT)' smoke.log | sed 's/^/::notice title=Smoke::/' || true
+          exit "${status:-0}"
