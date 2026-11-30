@@ -134,17 +134,11 @@ function ExamSetup({ onStart }: ExamSetupProps) {
   const [includeUraian, setIncludeUraian] = useState(true);
 
   const config: ExamConfig = useMemo(() => {
-    const topicGroups =
-      sourceKind === "topic"
-        ? MTK_KISI_ROWS.filter((r) => rowIds.has(r.id)).map((r) => ({
-            include: r.topicKeys,
-            exclude: r.excludeKeys,
-          }))
-        : [];
     return {
       sourceKind,
       packetIds: sourceKind === "packet" ? [...packetIds] : [],
-      topicGroups,
+      // Pemetaan presisi: id baris kisi → matcher yang sama dengan halaman kisi.
+      kisiRowIds: sourceKind === "topic" ? [...rowIds] : [],
       difficulties: [...difficulties],
       count,
       durationMin,

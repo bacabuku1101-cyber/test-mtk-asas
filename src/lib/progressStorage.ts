@@ -25,6 +25,8 @@ export interface PracticeProgress {
     category: string;
     difficulty: string;
     search: string;
+    /** id baris kisi MTK yang sedang dilatih ("" = tanpa filter sub). */
+    sub: string;
   };
 }
 
@@ -83,6 +85,8 @@ export function parsePractice(raw: string | null): PracticeProgress | null {
     ) {
       return null;
     }
+    // `sub` opsional agar progres tersimpan sebelum fitur ini tetap sah.
+    if (f.sub !== undefined && typeof f.sub !== "string") return null;
     return {
       schemaVersion: 1,
       updatedAt: v.updatedAt,
@@ -94,6 +98,7 @@ export function parsePractice(raw: string | null): PracticeProgress | null {
         category: f.category,
         difficulty: f.difficulty,
         search: f.search,
+        sub: typeof f.sub === "string" ? f.sub : "",
       },
     };
   } catch {
@@ -138,7 +143,7 @@ export function defaultPractice(): PracticeProgress {
     selectedOptions: {},
     openSolutions: {},
     revealed: {},
-    filters: { packet: "all", category: "all", difficulty: "ALL", search: "" },
+    filters: { packet: "all", category: "all", difficulty: "ALL", search: "", sub: "" },
   };
 }
 

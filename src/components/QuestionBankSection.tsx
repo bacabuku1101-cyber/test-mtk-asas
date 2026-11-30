@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { QUESTION_PACKETS } from "../data/packets";
 import { ALL_QUESTIONS } from "../data/allQuestions";
+import { getKisiRow, matchesKisiRow } from "../data/mtkKisi";
 import { DifficultyLevel, PacketCategory, QuestionItem } from "../types/study";
 import { RouteDiagramSvg } from "./RouteDiagramSvg";
 import { CATEGORY_META, DIFFICULTY_META, cn } from "../lib/design";
@@ -33,6 +34,8 @@ interface QuestionBankSectionProps {
   onSetPracticeMode: (mode: PracticeMode) => void;
   /** Benih pencarian dari luar (mis. tombol "Latih sub" di Kisi MTK). */
   initialSearch?: string;
+  /** id baris kisi MTK — filter sub NYATA, bukan pencarian teks umum. */
+  initialSubId?: string;
 }
 
 const CATEGORY_LABELS: Record<PacketCategory | "all", string> = {
@@ -57,12 +60,18 @@ export function QuestionBankSection({
   practiceMode,
   onSetPracticeMode,
   initialSearch,
+  initialSubId,
 }: QuestionBankSectionProps) {
   // Muat progres tersimpan sekali saat mount (null → default).
   const [boot] = useState(() => loadPractice());
   const [searchQuery, setSearchQuery] = useState(
     () => initialSearch ?? boot?.filters.search ?? ""
   );
+  // Filter sub kisi: id divalidasi ada di mtkKisi sebelum dipakai.
+  const [subFilter, setSubFilter] = useState<string | null>(() => {
+    const seed = initialSubId ?? boot?.filters.sub ?? "";
+    return seed && getKisiRow(seed) ? seed : null;
+  });
   const [categoryFilter, setCategoryFilter] = useState<PacketCategory | "all">(
     () => (boot?.filters.category as PacketCategory | "all" | undefined) ?? "all"
   );
@@ -97,6 +106,7 @@ export function QuestionBankSection({
         category: categoryFilter,
         difficulty: difficultyFilter,
         search: searchQuery,
+        sub: subFilter ?? "",
       };
       savePractice(payload);
     }, 250);
@@ -109,6 +119,7 @@ export function QuestionBankSection({
     categoryFilter,
     difficultyFilter,
     searchQuery,
+    subFilter,
   ]);
 
   useEffect(
@@ -125,6 +136,7 @@ export function QuestionBankSection({
 
   const filteredQuestions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const subRow = subFilter ? getKisiRow(subFilter) : undefined;
     return ALL_QUESTIONS.filter((item) => {
       if (selectedPacketId !== "all" && item.packetId !== selectedPacketId) {
         return false;
@@ -135,13 +147,17 @@ export function QuestionBankSection({
       if (difficultyFilter !== "ALL" && item.difficulty !== difficultyFilter) {
         return false;
       }
+      // Filter sub kisi = pemetaan presisi (bukan pencarian kata umum).
+      if (subRow && !matchesKisiRow(subRow, item)) {
+        return false;
+      }
       if (q) {
         const hay = `${item.title} ${item.prompt} ${item.topic} ${item.finalAnswer}`.toLowerCase();
         return hay.includes(q);
       }
       return true;
     });
-  }, [selectedPacketId, categoryFilter, difficultyFilter, searchQuery]);
+  }, [selectedPacketId, categoryFilter, difficultyFilter, searchQuery, subFilter]);
 
   const mcqItems = useMemo(
     () => filteredQuestions.filter((item) => item.options && item.correctOption),
@@ -240,8 +256,11 @@ export function QuestionBankSection({
     setSearchQuery("");
     setCategoryFilter("all");
     setDifficultyFilter("ALL");
+    setSubFilter(null);
     onSelectPacket("all");
   };
+
+  const activeSubRow = subFilter ? getKisiRow(subFilter) : undefined;
 
   const activePacketMeta = QUESTION_PACKETS.find((p) => p.id === selectedPacketId);
 
@@ -402,6 +421,30 @@ export function QuestionBankSection({
           </div>
         </div>
 
+        {/* Filter sub kisi aktif (hasil tombol "Latih sub ini") */}
+        {activeSubRow && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent-200 bg-accent-50/60 px-4 py-2.5">
+            <p className="text-xs font-semibold text-accent-800">
+              Dilatih dari sub kisi:{" "}
+              <span className="font-bold">“{activeSubRow.sub}”</span> —{" "}
+              {filteredQuestions.length} soal sesuai pemetaan presisi baris ini
+              {activeSubRow.provisional && (
+                <span className="ml-1 font-normal">
+                  (baris transkripsi sementara)
+                </span>
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSubFilter(null)}
+              className="btn btn-soft"
+            >
+              <XCircle className="h-3.5 w-3.5" />
+              Keluarkan filter sub
+            </button>
+          </div>
+        )}
+
         {/* Difficulty segmented + score */}
         <div className="mt-5 flex flex-col gap-3 border-t border-navy-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="seg" role="group" aria-label="Filter tingkat kesulitan">
@@ -501,6 +544,7 @@ export function QuestionBankSection({
               setSearchQuery("");
               setCategoryFilter("all");
               setDifficultyFilter("ALL");
+              setSubFilter(null);
               onSelectPacket("all");
             }}
             className="btn btn-primary mt-4"

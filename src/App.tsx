@@ -62,6 +62,7 @@ export default function App() {
     () => loadPrefs()?.practiceMode ?? "instant"
   );
   const [bankSearchSeed, setBankSearchSeed] = useState<string | undefined>(undefined);
+  const [bankSubSeed, setBankSubSeed] = useState<string | undefined>(undefined);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Persistensi preferensi mode latihan (key terpisah dari progres bank).
@@ -72,6 +73,7 @@ export default function App() {
   const switchMainTab = (tab: MainTab) => {
     setActiveTab(tab);
     setBankSearchSeed(undefined);
+    setBankSubSeed(undefined);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -79,15 +81,21 @@ export default function App() {
   const handleJumpToPacket = (packetId: string) => {
     setSelectedPacketId(packetId);
     setBankSearchSeed(undefined);
+    setBankSubSeed(undefined);
     setActiveTab("bank-soal");
     document
       .getElementById("workspace-section")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  /** Tombol "Latih sub ini" dari halaman Kisi-Kisi MTK. */
-  const handleLatihSub = (searchKey: string) => {
-    setBankSearchSeed(searchKey);
+  /**
+   * Tombol "Latih sub ini" dari halaman Kisi-Kisi MTK:
+   * membuka bank soal dengan filter sub NYATA (id baris kisi), bukan
+   * pencarian kata umum seperti "permutasi".
+   */
+  const handleLatihSub = (rowId: string) => {
+    setBankSubSeed(rowId);
+    setBankSearchSeed(undefined);
     setSelectedPacketId("all");
     setActiveTab("bank-soal");
     setMobileMenuOpen(false);
@@ -104,6 +112,7 @@ export default function App() {
     setPracticeMode("hidden");
     setActiveTab("bank-soal");
     setBankSearchSeed(undefined);
+    setBankSubSeed(undefined);
     document
       .getElementById("workspace-section")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -398,6 +407,7 @@ export default function App() {
               practiceMode={practiceMode}
               onSetPracticeMode={setPracticeMode}
               initialSearch={bankSearchSeed}
+              initialSubId={bankSubSeed}
             />
           )}
 

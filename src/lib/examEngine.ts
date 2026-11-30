@@ -8,26 +8,21 @@
  */
 
 import type { DifficultyLevel, QuestionItem } from "../types/study";
+import { getKisiRow, matchesKisiRow } from "../data/mtkKisi";
 
 export type ExamSourceKind = "packet" | "topic";
 export type ExamStatus = "running" | "submitted" | "expired";
-
-export interface TopicGroup {
-  include: string[];
-  exclude?: string[];
-}
 
 export interface ExamConfig {
   sourceKind: ExamSourceKind;
   /** id paket — dipakai saat sourceKind = "packet" */
   packetIds: string[];
   /**
-   * Kelompok sub-topik kisi — dipakai saat sourceKind = "topic".
-   * Satu kelompok cocok bila ada minimal satu kunci `include` yang cocok
-   * DAN tidak ada kunci `exclude` yang cocok (untuk memisahkan, mis.
-   * "permutasi" biasa dari "permutasi siklis").
+   * id baris kisi MTK (mtkKisi.ts) — dipakai saat sourceKind = "topic".
+   * Pencocokan memakai pemetaan presisi yang SAMA dengan halaman kisi
+   * (label eksak + bukti isi + override per soal), bukan substring umum.
    */
-  topicGroups: TopicGroup[];
+  kisiRowIds: string[];
   /** kosong = semua tingkat */
   difficulties: DifficultyLevel[];
   /** jumlah soal; 0 = semua isi pool */
@@ -97,27 +92,22 @@ export function isMcq(q: QuestionItem): boolean {
   return Boolean(q.options && q.options.length > 0 && q.correctOption);
 }
 
-function groupMatches(q: QuestionItem, g: TopicGroup): boolean {
-  const t = q.topic.toLowerCase();
-  const hit = g.include.some((k) => t.includes(k.toLowerCase()));
-  if (!hit) return false;
-  if (g.exclude?.some((k) => t.includes(k.toLowerCase()))) return false;
-  return true;
-}
-
 /** Saring pool sesuai konfigurasi ujian. */
 export function filterQuestions(
   questions: QuestionItem[],
   config: ExamConfig
 ): QuestionItem[] {
   const usePacket = config.sourceKind === "packet";
+  let rows: ReturnType<typeof getKisiRow>[] | null = null;
+  if (!usePacket && config.kisiRowIds.length > 0) {
+    rows = config.kisiRowIds.map((id) => getKisiRow(id));
+  }
   return questions.filter((q) => {
     if (usePacket) {
       if (!config.packetIds.includes(q.packetId)) return false;
     } else {
-      if (config.topicGroups.length === 0 || !config.topicGroups.some((g) => groupMatches(q, g))) {
-        return false;
-      }
+      const matched = rows?.some((row) => row && matchesKisiRow(row, q));
+      if (!matched) return false;
     }
     if (config.difficulties.length > 0 && !config.difficulties.includes(q.difficulty)) {
       return false;
@@ -302,18 +292,7 @@ function validConfig(v: unknown): v is ExamConfig {
   const c = v as Record<string, unknown>;
   if (c.sourceKind !== "packet" && c.sourceKind !== "topic") return false;
   if (!Array.isArray(c.packetIds) || !c.packetIds.every((x) => typeof x === "string")) return false;
-  if (!Array.isArray(c.topicGroups)) return false;
-  for (const g of c.topicGroups) {
-    if (typeof g !== "object" || g === null) return false;
-    const grp = g as Record<string, unknown>;
-    if (!Array.isArray(grp.include) || !grp.include.every((x) => typeof x === "string")) return false;
-    if (
-      grp.exclude !== undefined &&
-      (!Array.isArray(grp.exclude) || !grp.exclude.every((x) => typeof x === "string"))
-    ) {
-      return false;
-    }
-  }
+  if (!Array.isArray(c.kisiRowIds) || !c.kisiRowIds.every((x) => typeof x === "string")) return false;
   if (!Array.isArray(c.difficulties)) return false;
   if (typeof c.count !== "number" || typeof c.durationMin !== "number") return false;
   if (typeof c.includeMcq !== "boolean" || typeof c.includeUraian !== "boolean") return false;

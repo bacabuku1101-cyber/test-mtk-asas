@@ -1,9 +1,10 @@
 /**
  * Halaman Kisi-Kisi Matematika ASAS.
  *
- * Baris sub diambil VERBATIM dari foto kisi-kisi resmi (lihat mtkKisi.ts).
- * Statistik "n soal" dihitung langsung dari data249 soal yang sudah ada —
- * tidak ada indikator/materi baru yang dikarang.
+ * Baris sub: foto kisi-kisi resmi + label sub per soal dokumen Persiapan
+ * ASAS (lihat mtkKisi.ts). Statistik "n soal" memakai pencocokan presisi
+ * (label eksak + bukti isi + override per soal) atas data249 soal — tidak
+ * ada indikator/materi baru yang dikarang.
  */
 
 import { useMemo, useState } from "react";
@@ -13,6 +14,7 @@ import {
   MTK_KISI_SOURCE_NOTE,
   MTK_MATERI_GROUPS,
   matchesKisiRow,
+  rowsForQuestion,
   type MtkKisiRow,
 } from "../data/mtkKisi";
 import { ALL_QUESTIONS } from "../data/allQuestions";
@@ -21,8 +23,8 @@ import { QUESTION_PACKETS } from "../data/packets";
 import { cn } from "../lib/design";
 
 interface MtkKisiKisiSectionProps {
-  /** Setel pencarian bank soal lalu pindah ke tab Bank (tombol "Latih sub ini"). */
-  onLatihSub: (searchKey: string) => void;
+  /** Buka bank soal pada sub ini persis (id baris kisi — bukan pencarian teks). */
+  onLatihSub: (rowId: string) => void;
 }
 
 interface RowStats {
@@ -33,8 +35,12 @@ interface RowStats {
   konsep: number;
 }
 
+function hitsOf(row: MtkKisiRow) {
+  return ALL_QUESTIONS.filter((q) => matchesKisiRow(row, q));
+}
+
 function computeStats(row: MtkKisiRow): RowStats {
-  const hits = ALL_QUESTIONS.filter((q) => matchesKisiRow(row, q.topic));
+  const hits = hitsOf(row);
   return {
     total: hits.length,
     lots: hits.filter((q) => q.difficulty === "LOTS").length,
@@ -63,11 +69,20 @@ export function MtkKisiKisiSection({ onLatihSub }: MtkKisiKisiSectionProps) {
     );
   }, [query]);
 
-  // Soal non-PPKn yang tidak cocok baris mana pun (varian tag lanjutan).
+  // Soal non-PPKn yang tidak cocok baris mana pun (varian tak punya baris kisi).
   const uncovered = useMemo(() => {
     const mtk = ALL_QUESTIONS.filter((q) => q.category !== "ppkn");
-    return mtk.filter((q) => !MTK_KISI_ROWS.some((r) => matchesKisiRow(r, q.topic)));
+    return mtk.filter((q) => !MTK_KISI_ROWS.some((r) => matchesKisiRow(r, q)));
   }, []);
+
+  // Deteksi soal yang masuk ke >1 sub (hanya yang terdokumentasi).
+  const crossMapped = useMemo(
+    () =>
+      ALL_QUESTIONS.filter(
+        (q) => q.category !== "ppkn" && rowsForQuestion(q).length > 1
+      ),
+    []
+  );
 
   const totalMtk = ALL_QUESTIONS.filter((q) => q.category !== "ppkn").length;
 
@@ -152,10 +167,10 @@ export function MtkKisiKisiSection({ onLatihSub }: MtkKisiKisiSectionProps) {
       {MTK_MATERI_GROUPS.map((group) => {
         const rows = filteredRows.filter((r) => r.materi === group);
         if (rows.length === 0) return null;
-        const groupTotal = rows.reduce(
-          (acc, r) => acc + (statsById.get(r.id)?.total ?? 0),
-          0
-        );
+        // Total grup = jumlah ID SOAL UNIK (bukan jumlah angka baris).
+        const groupIds = new Set<string>();
+        for (const r of rows) for (const q of hitsOf(r)) groupIds.add(q.id);
+        const groupTotal = groupIds.size;
         return (
           <div key={group} className="space-y-3">
             <div className="flex items-center gap-3">
@@ -195,6 +210,11 @@ export function MtkKisiKisiSection({ onLatihSub }: MtkKisiKisiSectionProps) {
                         >
                           {st.total} soal
                         </span>
+                        {row.provisional && (
+                          <span className="badge bg-amber-100 text-amber-800 ring-amber-200">
+                            transkripsi sementara (foto terpotong)
+                          </span>
+                        )}
                       </div>
                       <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold tabular-nums">
                         <span className="rounded-md bg-sky-50 px-2 py-0.5 text-sky-700">
@@ -215,7 +235,7 @@ export function MtkKisiKisiSection({ onLatihSub }: MtkKisiKisiSectionProps) {
                     </div>
                     <button
                       type="button"
-                      onClick={() => onLatihSub(row.topicKeys[0])}
+                      onClick={() => onLatihSub(row.id)}
                       disabled={st.total === 0}
                       className="btn btn-soft shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
                     >
@@ -241,13 +261,25 @@ export function MtkKisiKisiSection({ onLatihSub }: MtkKisiKisiSectionProps) {
       {/* Catatan cakupan jujur */}
       <div className="rounded-2xl border border-navy-100 bg-navy-50/60 p-4 text-sm text-navy-600">
         <p className="font-semibold text-navy-800">Catatan cakupan</p>
-        <p className="mt-1">
-          {uncovered.length} soal MTK berlabel varian lanjutan (mis. peluang 2 dadu,
-          binomial, peluang total, best-of-three, partisi) tidak memiliki baris
-          tersendiri pada kisi resmi — tetap tercakup lewat{" "}
-          {QUESTION_PACKETS.length} paket soal dan dapat dipilih lewat Simulasi
-          (sumber Paket). 3 soal PPKn berada di luar kisi MTK.
-        </p>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          <li>
+            {uncovered.length} soal MTK tidak memiliki baris kisi yang cocok
+            secara pasti (mis. binomial, peluang total, best-of-three, partisi,
+            Teorema Bayes) — tidak dipaksakan ke sub mana pun; tetap tercakup
+            lewat {QUESTION_PACKETS.length} paket soal dan Simulasi (sumber
+            Paket). 3 soal PPKn di luar kisi MTK.
+          </li>
+          <li>
+            {crossMapped.length} soal terpetak ke lebih dari satu sub — hanya
+            bila menguji beberapa indikator sekaligus dan alasannya
+            terdokumentasi di <code>mtkKisi.ts</code>; total per kelompok materi
+            dihitung dari ID soal unik (tanpa duplikasi).
+          </li>
+          <li>
+            Baris terakhir kisi berasal dari foto yang terpotong → ditandai
+            transkripsi sementara, bukan verbatim.
+          </li>
+        </ul>
       </div>
     </section>
   );

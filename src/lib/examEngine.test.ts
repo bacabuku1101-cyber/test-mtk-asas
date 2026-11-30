@@ -21,7 +21,7 @@ function baseConfig(over: Partial<ExamConfig> = {}): ExamConfig {
   return {
     sourceKind: 'packet',
     packetIds: ['kuis-peluang-10'],
-    topicGroups: [],
+    kisiRowIds: [],
     difficulties: [],
     count: 0,
     durationMin: 30,
@@ -104,7 +104,7 @@ test('filter: saring per paket, jenis soal, dan tingkat kesulitan', () => {
   assert.equal(none.length, 0);
 });
 
-test('filter: topik kisi dengan include + exclude (permutasi vs siklis)', () => {
+test('filter: sumber baris kisi memakai pemetaan presisi (r dari n ≠ unsur berbeda ≠ siklis)', () => {
   const q: QuestionItem[] = [
     { ...synthetic[2], id: 't1', topic: 'Permutasi Unsur Berbeda' },
     { ...synthetic[2], id: 't2', topic: 'Permutasi Siklis' },
@@ -115,10 +115,29 @@ test('filter: topik kisi dengan include + exclude (permutasi vs siklis)', () => 
     baseConfig({
       sourceKind: 'topic',
       packetIds: [],
-      topicGroups: [{ include: ['permutasi'], exclude: ['siklis'] }],
+      kisiRowIds: ['permutasi-unsur-berbeda'],
     })
   );
   assert.deepEqual(res.map((x) => x.id), ['t1']);
+
+  const resSiklis = filterQuestions(
+    q,
+    baseConfig({
+      sourceKind: 'topic',
+      packetIds: [],
+      kisiRowIds: ['permutasi-siklis'],
+    })
+  );
+  assert.deepEqual(resSiklis.map((x) => x.id), ['t2']);
+
+  // Integrasi data nyata: baris r dari n tidak menyedot unsur berbeda.
+  const real = filterQuestions(
+    ALL_QUESTIONS,
+    baseConfig({ sourceKind: 'topic', packetIds: [], kisiRowIds: ['permutasi-r-dari-n'] })
+  );
+  assert.ok(real.length >= 10);
+  assert.ok(real.every((x) => x.topic !== 'Permutasi Unsur Berbeda'));
+  assert.ok(real.some((x) => x.id === 'pgk-5'));
 });
 
 test('pick: count kecil → jumlah tepat tanpa duplikat; count 0 → semua', () => {

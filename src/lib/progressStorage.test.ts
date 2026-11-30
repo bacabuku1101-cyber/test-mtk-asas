@@ -51,7 +51,7 @@ test('practice: roundtrip save → load mempertahankan seluruh field', () => {
     p.selectedOptions = { 'q-1': 'B', 'q-2': 'A' };
     p.openSolutions = { 'q-1': true };
     p.revealed = { 'q-1': true };
-    p.filters = { packet: 'drill-peluang-41', category: 'peluang', difficulty: 'HOTS', search: 'anuitas' };
+    p.filters = { packet: 'drill-peluang-41', category: 'peluang', difficulty: 'HOTS', search: 'anuitas', sub: '' };
     savePractice(p);
     const back = loadPractice();
     assert.ok(back);
