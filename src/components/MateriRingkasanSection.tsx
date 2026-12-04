@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, FlaskConical, Sigma, Target } from "lucide-react";
+import { BookOpen, FileText, FlaskConical, Sigma, Target } from "lucide-react";
 import {
   BUDI_ANUITAS_SCHEDULE,
   BUDI_FIVE_YEAR_SCHEDULE,
@@ -14,7 +14,10 @@ import {
   PPKN_LEMBAGA_TABLE,
   PPKN_URUSAN_ABSOLUT,
 } from "../data/ppknData";
+import { QUESTION_PACKETS } from "../data/packets";
+import { PDF_BY_MATERI, PDF_BY_PACKET, pdfHref } from "../data/pdfSources";
 import { cn } from "../lib/design";
+import type { PacketCategory } from "../types/study";
 
 type SubjectTab = "keuangan" | "kombinatorik" | "peluang" | "ppkn";
 
@@ -79,11 +82,50 @@ export function MateriRingkasanSection() {
         </div>
       </div>
 
+      <PdfSourceStrip subject={activeSubject} />
+
       {activeSubject === "keuangan" && <MateriKeuangan />}
       {activeSubject === "kombinatorik" && <MateriKombinatorik />}
       {activeSubject === "peluang" && <MateriPeluang />}
       {activeSubject === "ppkn" && <MateriPpkn />}
     </section>
+  );
+}
+
+/** Deretan tautan PDF sumber yang relevan dengan mata pelajaran aktif. */
+function PdfSourceStrip({ subject }: { subject: SubjectTab }) {
+  const entries: Array<{ file: string; label: string }> = QUESTION_PACKETS.filter(
+    (p) => p.category === (subject as PacketCategory)
+  )
+    .map((p) => PDF_BY_PACKET[p.id])
+    .filter((e): e is { file: string; label: string } => Boolean(e));
+
+  if (subject === "keuangan" && PDF_BY_MATERI["materi-anuitas"]) {
+    entries.unshift(PDF_BY_MATERI["materi-anuitas"]);
+  }
+
+  if (entries.length === 0) return null;
+
+  return (
+    <div className="card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-navy-500">
+          <FileText className="h-3.5 w-3.5" />
+          Dokumen Sumber
+        </span>
+        {entries.map((e) => (
+          <a
+            key={e.file}
+            href={pdfHref(e.file)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="chip hover:border-accent hover:text-accent-700"
+          >
+            {e.label}
+          </a>
+        ))}
+      </div>
+    </div>
   );
 }
 

@@ -1,0 +1,94 @@
+# Preview eksternal dari branch implementasi — BUKAN produksi.
+# - push → build+deploy GitHub Pages (aktif setelah site Pages di-enable) + smoke.
+# - workflow_dispatch dengan target_url → smoke-test browser EKSTERNAL
+#   terhadap URL mana pun (mis. deployment Vercel) tanpa deploy apa pun.
+name: Pages Preview
+
+on:
+  push:
+    branches:
+      - arena/tahap-terpadu-asas
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "URL eksternal yang akan di-smoke-test (kosongkan untuk jalur deploy Pages)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ github.event_name == 'push' || inputs.target_url == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install & build dengan base subpath Pages
+        run: |
+          npm ci
+          npm run build -- --base=/test-mtk-asas/
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: ${{ github.event_name == 'push' || inputs.target_url == '' }}
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  smoke:
+    if: ${{ github.event_name == 'push' || inputs.target_url == '' }}
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund && npm i --no-save puppeteer-core
+      - name: Smoke test Pages
+        env:
+          PAGES_URL: ${{ needs.deploy.outputs.page_url }}
+        run: node .github/pages-smoke.mjs
+
+  smoke-external:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target_url != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund && npm i --no-save puppeteer-core
+      - name: Smoke test URL eksternal (mis. Vercel)
+        shell: bash
+        env:
+          PAGES_URL: ${{ inputs.target_url }}
+        run: |
+          node .github/pages-smoke.mjs 2>&1 | tee smoke.log || status=$?
+          grep -E '^(PASS|FAIL|RESULT)' smoke.log | sed 's/^/::notice title=Smoke::/' || true
+          exit "${status:-0}"

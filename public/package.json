@@ -1,0 +1,12 @@
+{
+  "name": "asas-xii-hub-root-directory-shell",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "cd .. && npm ci && npm run build && cp -r dist/. public/"
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -7,8 +7,10 @@ import {
   FileCheck2,
   GraduationCap,
   LayoutGrid,
+  ListChecks,
   Menu,
   Sparkles,
+  Timer,
   X,
 } from "lucide-react";
 import { QUESTION_PACKETS } from "./data/packets";
@@ -18,48 +20,102 @@ import { QuestionBankSection } from "./components/QuestionBankSection";
 import { MateriRingkasanSection } from "./components/MateriRingkasanSection";
 import { InteractiveCalculators } from "./components/InteractiveCalculators";
 import { PpknKisiKisiSection } from "./components/PpknKisiKisiSection";
+import { MtkKisiKisiSection } from "./components/MtkKisiKisiSection";
+import { ExamSection } from "./components/exam/ExamSection";
 import { cn } from "./lib/design";
+import {
+  loadPractice,
+  loadPrefs,
+  savePrefs,
+  type PracticeMode,
+} from "./lib/progressStorage";
 
-type MainTab = "bank-soal" | "materi" | "kalkulator" | "kisi-ppkn";
+type MainTab =
+  | "bank-soal"
+  | "materi"
+  | "kalkulator"
+  | "simulasi"
+  | "kisi-mtk"
+  | "kisi-ppkn";
 
-const NAV_ITEMS: Array<{ id: MainTab; label: string; icon: typeof BookOpen }> = [
-  { id: "bank-soal", label: "Bank Soal", icon: ClipboardList },
-  { id: "materi", label: "Ringkasan Materi", icon: BookOpen },
-  { id: "kalkulator", label: "Kalkulator", icon: Calculator },
-  { id: "kisi-ppkn", label: "Kisi-Kisi PPKn", icon: FileCheck2 },
+const NAV_ITEMS: Array<{
+  id: MainTab;
+  label: string;
+  shortLabel: string;
+  icon: typeof BookOpen;
+}> = [
+  { id: "bank-soal", label: "Bank Soal", shortLabel: "Bank", icon: ClipboardList },
+  { id: "simulasi", label: "Simulasi ASAS", shortLabel: "Simulasi", icon: Timer },
+  { id: "kisi-mtk", label: "Kisi-Kisi MTK", shortLabel: "Kisi MTK", icon: ListChecks },
+  { id: "kisi-ppkn", label: "Kisi-Kisi PPKn", shortLabel: "Kisi PPKn", icon: FileCheck2 },
+  { id: "materi", label: "Ringkasan Materi", shortLabel: "Materi", icon: BookOpen },
+  { id: "kalkulator", label: "Kalkulator", shortLabel: "Kalkulator", icon: Calculator },
 ];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>("bank-soal");
-  const [selectedPacketId, setSelectedPacketId] = useState<string>("all");
-  const [quizMode, setQuizMode] = useState<boolean>(false);
+  const [selectedPacketId, setSelectedPacketId] = useState<string>(() => {
+    const saved = loadPractice()?.filters.packet;
+    return saved && QUESTION_PACKETS.some((p) => p.id === saved) ? saved : "all";
+  });
+  const [practiceMode, setPracticeMode] = useState<PracticeMode>(
+    () => loadPrefs()?.practiceMode ?? "instant"
+  );
+  const [bankSearchSeed, setBankSearchSeed] = useState<string | undefined>(undefined);
+  const [bankSubSeed, setBankSubSeed] = useState<string | undefined>(undefined);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Persistensi preferensi mode latihan (key terpisah dari progres bank).
+  useEffect(() => {
+    savePrefs({ schemaVersion: 1, practiceMode });
+  }, [practiceMode]);
 
   const switchMainTab = (tab: MainTab) => {
     setActiveTab(tab);
+    setBankSearchSeed(undefined);
+    setBankSubSeed(undefined);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleJumpToPacket = (packetId: string) => {
     setSelectedPacketId(packetId);
+    setBankSearchSeed(undefined);
+    setBankSubSeed(undefined);
     setActiveTab("bank-soal");
     document
       .getElementById("workspace-section")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  /**
+   * Tombol "Latih sub ini" dari halaman Kisi-Kisi MTK:
+   * membuka bank soal dengan filter sub NYATA (id baris kisi), bukan
+   * pencarian kata umum seperti "permutasi".
+   */
+  const handleLatihSub = (rowId: string) => {
+    setBankSubSeed(rowId);
+    setBankSearchSeed(undefined);
+    setSelectedPacketId("all");
+    setActiveTab("bank-soal");
+    setMobileMenuOpen(false);
+    document
+      .getElementById("workspace-section")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const handlePrimaryQuizAction = () => {
-    setQuizMode((prev) => {
-      const next = !prev;
-      if (next) {
-        setActiveTab("bank-soal");
-        document
-          .getElementById("workspace-section")
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-      return next;
-    });
+    if (practiceMode === "hidden") {
+      setPracticeMode("instant");
+      return;
+    }
+    setPracticeMode("hidden");
+    setActiveTab("bank-soal");
+    setBankSearchSeed(undefined);
+    setBankSubSeed(undefined);
+    document
+      .getElementById("workspace-section")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
@@ -93,7 +149,7 @@ export default function App() {
           {/* Desktop nav */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden items-center gap-1 rounded-full bg-navy-50/70 p-1 md:flex"
+            className="hidden items-center gap-1 rounded-full bg-navy-50/70 p-1 lg:flex"
           >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -124,11 +180,11 @@ export default function App() {
               onClick={handlePrimaryQuizAction}
               className={cn(
                 "btn hidden sm:inline-flex",
-                quizMode ? "btn-ink" : "btn-primary"
+                practiceMode === "hidden" ? "btn-ink" : "btn-primary"
               )}
             >
               <Sparkles className="h-4 w-4" />
-              {quizMode ? "Mode Latihan Aktif" : "Mulai Latihan"}
+              {practiceMode === "hidden" ? "Mode Latihan Aktif" : "Mulai Latihan"}
             </button>
 
             <button
@@ -136,7 +192,7 @@ export default function App() {
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Buka menu navigasi"
               aria-expanded={mobileMenuOpen}
-              className="btn btn-ghost px-3 md:hidden"
+              className="btn btn-ghost px-3 lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -145,7 +201,7 @@ export default function App() {
 
         {/* Mobile drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-navy-100 bg-paper px-4 py-3 md:hidden">
+          <div className="border-t border-navy-100 bg-paper px-4 py-3 lg:hidden">
             <nav aria-label="Navigasi mobile" className="grid gap-1.5">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -170,10 +226,13 @@ export default function App() {
               <button
                 type="button"
                 onClick={handlePrimaryQuizAction}
-                className={cn("btn mt-1 w-full", quizMode ? "btn-ink" : "btn-primary")}
+                className={cn(
+                  "btn mt-1 w-full",
+                  practiceMode === "hidden" ? "btn-ink" : "btn-primary"
+                )}
               >
                 <Sparkles className="h-4 w-4" />
-                {quizMode ? "Mode Latihan Aktif" : "Mulai Latihan"}
+                {practiceMode === "hidden" ? "Mode Latihan Aktif" : "Mulai Latihan"}
               </button>
             </nav>
           </div>
@@ -229,8 +288,18 @@ export default function App() {
                   className="btn btn-primary px-5 py-3"
                 >
                   <Sparkles className="h-4 w-4" />
-                  {quizMode ? "Mode Latihan Aktif" : "Mulai Latihan"}
+                  {practiceMode === "hidden"
+                    ? "Mode Latihan Aktif"
+                    : "Mulai Latihan"}
                   <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMainTab("simulasi")}
+                  className="btn border border-white/20 bg-white/5 px-5 py-3 text-white backdrop-blur hover:bg-white/10"
+                >
+                  <Timer className="h-4 w-4" />
+                  Mulai Simulasi
                 </button>
                 <button
                   type="button"
@@ -328,21 +397,29 @@ export default function App() {
           id="workspace-section"
           className={cn(
             "mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-8 sm:px-6 sm:py-10",
-            "pb-28 md:pb-14"
+            "pb-28 lg:pb-14"
           )}
         >
           {activeTab === "bank-soal" && (
             <QuestionBankSection
               selectedPacketId={selectedPacketId}
               onSelectPacket={setSelectedPacketId}
-              quizMode={quizMode}
-              onToggleQuizMode={() => setQuizMode((v) => !v)}
+              practiceMode={practiceMode}
+              onSetPracticeMode={setPracticeMode}
+              initialSearch={bankSearchSeed}
+              initialSubId={bankSubSeed}
             />
           )}
 
           {activeTab === "materi" && <MateriRingkasanSection />}
 
           {activeTab === "kalkulator" && <InteractiveCalculators />}
+
+          {activeTab === "simulasi" && <ExamSection />}
+
+          {activeTab === "kisi-mtk" && (
+            <MtkKisiKisiSection onLatihSub={handleLatihSub} />
+          )}
 
           {activeTab === "kisi-ppkn" && <PpknKisiKisiSection />}
         </div>
@@ -351,9 +428,9 @@ export default function App() {
       {/* ===================== MOBILE BOTTOM NAV ===================== */}
       <nav
         aria-label="Navigasi bawah"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-navy-100 bg-paper/95 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-navy-100 bg-paper/95 backdrop-blur-md lg:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className="mx-auto grid max-w-lg grid-cols-6">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -363,7 +440,7 @@ export default function App() {
                 type="button"
                 onClick={() => switchMainTab(item.id)}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-semibold transition-colors",
+                  "flex flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[10px] font-semibold transition-colors",
                   isActive ? "text-accent-700" : "text-navy-400"
                 )}
               >
@@ -373,8 +450,8 @@ export default function App() {
                     isActive && "scale-110"
                   )}
                 />
-                <span className="px-1 text-center leading-tight">
-                  {item.label.replace("Ringkasan ", "").replace("Kisi-Kisi ", "")}
+                <span className="px-0.5 text-center leading-tight">
+                  {item.shortLabel}
                 </span>
               </button>
             );
